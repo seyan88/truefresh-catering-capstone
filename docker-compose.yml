@@ -1,0 +1,23 @@
+services:
+  truefresh-capstone:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: truefresh-capstone-proto
+    restart: unless-stopped
+    ports:
+      - "3090:3090"
+    env_file:
+      - .env
+    environment:
+      PORT: "3090"
+      NODE_ENV: "production"
+      DATABASE_PATH: "/app/data/capstone_proto.db"
+      UPLOAD_DIR: "/app/uploads"
+    volumes:
+      - truefresh_sqlite_data:/app/data
+      - truefresh_uploads:/app/uploads
+
+volumes:
+  truefresh_sqlite_data:
+  truefresh_uploads:

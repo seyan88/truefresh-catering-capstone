@@ -1,0 +1,33 @@
+{
+  "name": "@truefresh/web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "preview": "vite preview --port 4173"
+  },
+  "dependencies": {
+    "@fontsource/playfair-display": "^5.1.0",
+    "@fontsource/plus-jakarta-sans": "^5.1.0",
+    "@tanstack/react-query": "^5.66.0",
+    "@truefresh/shared": "*",
+    "lenis": "^1.1.20",
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.1.5",
+    "zustand": "^5.0.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.6",
+    "@types/react": "^19.0.8",
+    "@types/react-dom": "^19.0.3",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.0.6",
+    "typescript": "^5.8.2",
+    "vite": "^6.1.0"
+  }
+}

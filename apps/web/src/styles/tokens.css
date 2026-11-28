@@ -1,0 +1,305 @@
+@import "@fontsource/playfair-display/600.css";
+@import "@fontsource/playfair-display/700.css";
+@import "@fontsource/playfair-display/600-italic.css";
+@import "@fontsource/plus-jakarta-sans/400.css";
+@import "@fontsource/plus-jakarta-sans/500.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+
+  /* Warm Balinese Kitchen Craft — OKLCH Tone-Step Depth (Zero Shadows at Rest) */
+  --surface-canvas: light-dark(oklch(0.975 0.008 86), oklch(0.165 0.015 150));
+  --surface-step-1: light-dark(oklch(0.952 0.012 84), oklch(0.205 0.016 150));
+  --surface-step-2: light-dark(oklch(0.992 0.004 86), oklch(0.245 0.018 150));
+  --surface-tint-emerald: light-dark(oklch(0.935 0.025 162), oklch(0.25 0.04 162));
+  --surface-tint-spice: light-dark(oklch(0.945 0.032 62), oklch(0.26 0.045 50));
+
+  --ink-primary: light-dark(oklch(0.22 0.03 162), oklch(0.94 0.01 86));
+  --ink-muted: light-dark(oklch(0.45 0.025 158), oklch(0.74 0.015 90));
+  --ink-subtle: light-dark(oklch(0.56 0.02 156), oklch(0.60 0.015 90));
+
+  --accent-pandan: light-dark(oklch(0.36 0.095 162), oklch(0.68 0.125 162));
+  --accent-pandan-deep: light-dark(oklch(0.27 0.075 162), oklch(0.58 0.115 162));
+  --accent-pandan-ink: light-dark(oklch(0.98 0.005 86), oklch(0.14 0.02 162));
+  --accent-spice: light-dark(oklch(0.55 0.155 48), oklch(0.75 0.145 56));
+  --accent-spice-ink: light-dark(oklch(0.98 0.005 86), oklch(0.15 0.02 48));
+  --accent-gold: light-dark(oklch(0.74 0.125 84), oklch(0.80 0.125 86));
+  --accent-danger: light-dark(oklch(0.52 0.18 26), oklch(0.72 0.16 26));
+
+  --divider-soft: light-dark(oklch(0.87 0.015 86), oklch(0.31 0.018 150));
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+html,
+body {
+  font-family: var(--font-sans);
+  background-color: var(--surface-canvas);
+  color: var(--ink-primary);
+  margin: 0;
+  padding: 0;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page-headline {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.06;
+  max-inline-size: 22ch;
+}
+
+/* Tone-step surfaces without heavy resting shadows */
+.tone-panel {
+  background-color: var(--surface-step-2);
+  border-radius: 18px;
+}
+
+.tone-band {
+  background-color: var(--surface-step-1);
+  border-radius: 16px;
+}
+
+/* Native HTML <dialog> Top-Layer Styling (modern-web-guidance: light-dismiss-a-dialog) */
+dialog.tf-dialog {
+  background-color: var(--surface-step-2);
+  color: var(--ink-primary);
+  border: 1px solid var(--divider-soft);
+  border-radius: 20px;
+  padding: 0;
+  max-inline-size: min(94vw, 680px);
+  max-block-size: 90dvh;
+  margin: auto;
+  box-shadow: 0 28px 60px -24px oklch(0.18 0.04 162 / 0.35);
+}
+
+dialog.tf-dialog-drawer {
+  background-color: var(--surface-step-2);
+  color: var(--ink-primary);
+  border: none;
+  border-inline-start: 1px solid var(--divider-soft);
+  margin-block: 0;
+  margin-inline-start: auto;
+  margin-inline-end: 0;
+  inline-size: min(100vw, 480px);
+  block-size: 100dvh;
+  max-block-size: 100dvh;
+  padding: 0;
+  box-shadow: -20px 0 50px -20px oklch(0.18 0.04 162 / 0.28);
+}
+
+dialog::backdrop {
+  background-color: oklch(0.14 0.02 162 / 0.48);
+  backdrop-filter: blur(3px);
+}
+
+/* Anchor Positioning Tab Underline (modern-web-guidance: anchor-positioning-tab-underline) */
+.tf-nav-scroll {
+  scrollbar-width: none;
+}
+.tf-nav-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+nav.tf-nav ul {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+nav.tf-nav ul::before {
+  content: "";
+  position: absolute;
+  position-anchor: --active-tab;
+  inset-block-start: calc(anchor(self-end) - 2px);
+  inset-inline-start: anchor(self-start);
+  inset-inline-end: anchor(self-end);
+  border-block-end: 2.5px solid var(--accent-pandan);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  nav.tf-nav ul::before {
+    transition: inset 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+nav.tf-nav li[data-active="true"] {
+  anchor-name: --active-tab;
+}
+
+@supports not (position-anchor: --active-tab) {
+  nav.tf-nav ul::before {
+    content: none;
+  }
+  nav.tf-nav li[data-active="true"] a {
+    border-block-end: 2.5px solid var(--accent-pandan);
+  }
+}
+
+/* Responsive Data Table (modern-web-guidance: responsive-table) */
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(560px, 72dvh);
+  container-type: inline-size;
+  border-radius: 16px;
+  background-color: var(--surface-step-2);
+}
+
+.tf-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+}
+
+.tf-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background-color: var(--surface-step-1);
+  color: var(--ink-muted);
+  font-weight: 600;
+  text-align: left;
+  padding: 0.75rem 0.9rem;
+  white-space: nowrap;
+}
+
+.tf-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background-color: var(--surface-step-2);
+  text-align: left;
+  padding: 0.75rem 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tf-table tbody td {
+  padding: 0.75rem 0.9rem;
+  border-block-start: 1px solid var(--divider-soft);
+  vertical-align: top;
+}
+
+@container (width < 640px) {
+  .tf-table,
+  .tf-table thead,
+  .tf-table tbody,
+  .tf-table tr,
+  .tf-table th,
+  .tf-table td {
+    display: block;
+  }
+  .tf-table thead {
+    display: none;
+  }
+  .tf-table tr {
+    margin-block-end: 1rem;
+    border: 1px solid var(--divider-soft);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .tf-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background-color: var(--surface-step-1);
+  }
+  .tf-table tbody td::before {
+    content: attr(data-label) ": ";
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+}
+
+/* View Transitions directional polish */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: tf-fade-out 140ms ease both;
+  }
+  ::view-transition-new(root) {
+    animation: tf-fade-in 180ms ease both;
+  }
+}
+
+@keyframes tf-fade-out {
+  to { opacity: 0; }
+}
+@keyframes tf-fade-in {
+  from { opacity: 0; }
+}
+
+/* Thermal Deterministic Print Engine — Top-level @page agar ukuran kertas thermal langsung dikenali browser */
+@page {
+  size: 70mm 50mm;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: auto !important;
+  }
+  .no-print,
+  header,
+  dialog {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+  .thermal-print-sheet {
+    display: block !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .thermal-sticker-page,
+  .thermal-sticker-page * {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  .thermal-sticker-page {
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    break-inside: avoid !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .thermal-sticker-page:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+}

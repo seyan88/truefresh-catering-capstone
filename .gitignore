@@ -1,0 +1,20 @@
+# Denian WA Bridge Isolated Session & DB
+denian-wa-bridge/
+
+# Local private chat archives & temporary audio
+arsip_diskusi_chat_wa/
+audio_scratch/
+
+# Project Dependencies & Build
+node_modules/
+dist/
+build/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.tsbuildinfo
+*.log
+data/
+uploads/
+qa-screenshots/

@@ -1,0 +1,423 @@
+import { useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Plus, ScanLine, Trash2, Upload, X } from 'lucide-react';
+import type { ReceiptType } from '@truefresh/shared';
+import { apiFetch, formatIdr, todayIsoWitaClient } from '../lib/apiClient';
+import { compressImageToWebP, formatBytesCompact } from '../lib/imageCompressor';
+import { useDialogLightDismiss } from '../lib/useDialogLightDismiss';
+import { useUiStore } from '../stores/useUiStore';
+import { useWaPullSandboxStore } from '../stores/useWaPullSandboxStore';
+import { ApiContractDialog } from '../components/ApiContractDialog';
+
+interface FinanceSummaryDTO {
+  totalIncomeIdr: number;
+  totalExpenseIdr: number;
+  netMarginIdr: number;
+  entries: Array<{
+    id: string;
+    entryType: 'INCOME' | 'EXPENSE';
+    receiptType: ReceiptType;
+    receiptImagePath: string;
+    title: string;
+    amountIdr: number;
+    entryDate: string;
+  }>;
+  ingredients: Array<{
+    id: string;
+    displayName: string;
+    defaultUnit: string;
+    lastUnitPriceIdr: number;
+  }>;
+}
+
+interface EditableOcrRow {
+  ingredientName: string;
+  qty: number;
+  unit: string;
+  unitPriceIdr: number;
+  confidence: number;
+}
+
+export function FinancePage() {
+  const queryClient = useQueryClient();
+  const { showToast } = useUiStore();
+  const { isPulled, pulledOrders } = useWaPullSandboxStore();
+
+  const { data } = useQuery({
+    queryKey: ['finance', 'summary'],
+    queryFn: () => apiFetch<FinanceSummaryDTO>('/api/v1/finance/summary'),
+  });
+
+  // OCR Modal <dialog closedby="any">
+  const [ocrOpen, setOcrOpen] = useState(false);
+  const ocrDialogRef = useRef<HTMLDialogElement | null>(null);
+  useDialogLightDismiss(ocrDialogRef, ocrOpen, () => setOcrOpen(false));
+
+  const [receiptType, setReceiptType] = useState<ReceiptType>('handwriting');
+  const [merchantName, setMerchantName] = useState('Pasar Badung - Lapak Ibu Komang');
+  const [receiptDate, setReceiptDate] = useState(todayIsoWitaClient());
+  const [receiptImagePath, setReceiptImagePath] = useState('');
+  const [compressNote, setCompressNote] = useState('');
+  const [items, setItems] = useState<EditableOcrRow[]>([
+    { ingredientName: 'Ayam Fillet', qty: 4, unit: 'kg', unitPriceIdr: 44000, confidence: 0.94 },
+    { ingredientName: 'Sawi Ijo', qty: 3, unit: 'ikat', unitPriceIdr: 7000, confidence: 0.67 },
+  ]);
+
+  const ocrMut = useMutation({
+    mutationFn: async (file?: File) => {
+      if (file) {
+        // Profil B (OCR Receipt): <= 400 KB @ max 1600px agar tulisan tangan tetap tajam
+        const compressed = await compressImageToWebP(file, 'receipt', 'ocr-nota');
+        setCompressNote(
+          `${formatBytesCompact(compressed.originalBytes)} -> ${formatBytesCompact(compressed.compressedBytes)} (${compressed.width}px WebP)`,
+        );
+        const fd = new FormData();
+        fd.append('receiptTypeHint', receiptType);
+        fd.append('receiptImage', compressed.file);
+        return apiFetch<{
+          receiptType: ReceiptType;
+          merchantName: string;
+          receiptDate: string;
+          receiptImagePath: string;
+          items: EditableOcrRow[];
+        }>('/api/v1/finance/ocr-simulate', { method: 'POST', body: fd });
+      }
+      return apiFetch<{
+        receiptType: ReceiptType;
+        merchantName: string;
+        receiptDate: string;
+        receiptImagePath: string;
+        items: EditableOcrRow[];
+      }>('/api/v1/finance/ocr-simulate', {
+        method: 'POST',
+        body: JSON.stringify({ receiptTypeHint: receiptType }),
+      });
+    },
+    onSuccess: (res) => {
+      setReceiptType(res.receiptType);
+      setMerchantName(res.merchantName);
+      setReceiptDate(res.receiptDate);
+      setReceiptImagePath(res.receiptImagePath);
+      setItems(res.items);
+      showToast(`Simulasi OCR (${res.receiptType}) berhasil mengekstrak ${res.items.length} item.`);
+    },
+    onError: (err: Error) => showToast(err.message),
+  });
+
+  const saveExpenseMut = useMutation({
+    mutationFn: () =>
+      apiFetch('/api/v1/finance/expenses', {
+        method: 'POST',
+        body: JSON.stringify({
+          receiptDate,
+          merchantName,
+          receiptType,
+          receiptImagePath,
+          items,
+        }),
+      }),
+    onSuccess: () => {
+      setOcrOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['finance'] });
+      queryClient.invalidateQueries({ queryKey: ['analytics'] });
+      showToast('Pengeluaran belanja & master bahan autocomplete berhasil disimpan!');
+    },
+    onError: (err: Error) => showToast(err.message),
+  });
+
+  const sandboxIncome = isPulled
+    ? pulledOrders.filter((o) => o.status === 'CONFIRMED').reduce((s, o) => s + o.totalIdr, 0)
+    : 0;
+  const totalIncome = (data?.totalIncomeIdr ?? 0) + sandboxIncome;
+  const totalExpense = data?.totalExpenseIdr ?? 0;
+  const netMargin = totalIncome - totalExpense;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold tracking-widest uppercase text-[var(--accent-pandan)]">
+            Buku Kas, Bahan Reusable &amp; OCR Nota
+          </p>
+          <h1 className="page-headline mt-1 text-3xl">Keuangan &amp; Scan Struk Pasar</h1>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            data-testid="btn-open-ocr-modal"
+            onClick={() => setOcrOpen(true)}
+            className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent-pandan)] px-4 py-2 text-xs font-bold text-[var(--accent-pandan-ink)]"
+          >
+            <ScanLine className="h-4 w-4" />
+            <span>Scan Struk / Catat Belanja</span>
+          </button>
+          <ApiContractDialog contractKey="ocrReceipt" />
+        </div>
+      </div>
+
+      {/* Ringkasan Laba Bersih */}
+      <section data-testid="finance-summary-cards" className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="tone-panel border border-[var(--divider-soft)] p-5">
+          <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">Total Pemasukan</p>
+          <p className="mt-2 font-serif text-3xl font-bold text-[var(--accent-pandan)]">{formatIdr(totalIncome)}</p>
+        </div>
+        <div className="tone-panel border border-[var(--divider-soft)] p-5">
+          <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">Total Belanja Pasar</p>
+          <p className="mt-2 font-serif text-3xl font-bold text-[var(--accent-spice)]">{formatIdr(totalExpense)}</p>
+        </div>
+        <div className="tone-band border border-[var(--divider-soft)] p-5">
+          <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">Laba Bersih (Net Margin)</p>
+          <p className="mt-2 font-serif text-3xl font-bold">{formatIdr(netMargin)}</p>
+        </div>
+      </section>
+
+      {/* Riwayat Transaksi + Master Bahan Reusable */}
+      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="tone-panel border border-[var(--divider-soft)] p-5 lg:col-span-8">
+          <h2 className="mb-4 font-serif text-xl font-bold">Arus Kas Terpadu</h2>
+          <div className="space-y-2.5">
+            {(data?.entries ?? []).map((entry) => (
+              <div key={entry.id} className="tone-band flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+                <div>
+                  <p className="font-semibold">{entry.title}</p>
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    {entry.entryDate} · {entry.entryType === 'EXPENSE' ? `Nota ${entry.receiptType}` : 'Pesanan Disetujui'}
+                  </p>
+                </div>
+                <span
+                  className={`font-mono font-bold ${
+                    entry.entryType === 'INCOME' ? 'text-[var(--accent-pandan)]' : 'text-[var(--accent-spice)]'
+                  }`}
+                >
+                  {entry.entryType === 'INCOME' ? '+' : '-'} {formatIdr(entry.amountIdr)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="tone-panel border border-[var(--divider-soft)] p-5 lg:col-span-4">
+          <h2 className="mb-2 font-serif text-xl font-bold">Master Bahan Autocomplete</h2>
+          <p className="mb-4 text-xs text-[var(--ink-muted)]">
+            Riwayat bahan baku reusable agar owner tidak mengetik ulang nama bahan setiap subuh.
+          </p>
+          <div className="space-y-2">
+            {(data?.ingredients ?? []).map((ing) => (
+              <div key={ing.id} className="tone-band flex items-center justify-between px-3 py-2 text-xs">
+                <span className="font-semibold">{ing.displayName}</span>
+                <span className="font-mono text-[var(--ink-muted)]">
+                  {formatIdr(ing.lastUnitPriceIdr)}/{ing.defaultUnit}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Modal Scan Struk Pasar AI OCR (printed vs handwriting + Profil B <= 400 KB) */}
+      <dialog ref={ocrDialogRef} closedby="any" aria-labelledby="ocr-modal-title" className="tf-dialog">
+        <div className="flex items-center justify-between border-b border-[var(--divider-soft)] px-5 py-4">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--accent-pandan)]">
+              Profil WebP OCR &le; 400 KB @ 1600px
+            </p>
+            <h2 id="ocr-modal-title" className="font-serif text-xl font-bold">
+              Scan Nota Belanja &amp; Koreksi Cepat
+            </h2>
+          </div>
+          <button type="button" onClick={() => setOcrOpen(false)} aria-label="Tutup modal OCR" className="p-1.5">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="max-h-[75dvh] space-y-4 overflow-y-auto p-5 text-xs" data-lenis-prevent="true">
+          <div className="tone-band space-y-3 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex rounded-xl bg-[var(--surface-step-2)] p-1 font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setReceiptType('handwriting')}
+                  className={`rounded-lg px-3 py-1 ${
+                    receiptType === 'handwriting' ? 'bg-[var(--accent-spice)] text-[var(--accent-spice-ink)]' : ''
+                  }`}
+                >
+                  Nota Tulisan Tangan (handwriting)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReceiptType('printed')}
+                  className={`rounded-lg px-3 py-1 ${
+                    receiptType === 'printed' ? 'bg-[var(--accent-pandan)] text-[var(--accent-pandan-ink)]' : ''
+                  }`}
+                >
+                  Struk Cetak (printed)
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--accent-pandan-deep)] px-3 py-2 font-bold text-[#f6e6b4]">
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>Unggah Foto Nota</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) ocrMut.mutate(f);
+                    }}
+                  />
+                </label>
+                <button
+                  type="button"
+                  data-testid="btn-ocr-simulate"
+                  onClick={() => ocrMut.mutate(undefined)}
+                  className="rounded-xl bg-[var(--surface-step-2)] px-3 py-2 font-semibold"
+                >
+                  Uji Simulasi
+                </button>
+              </div>
+            </div>
+            {compressNote && (
+              <p className="font-semibold text-emerald-700 dark:text-emerald-300">
+                Kompresi OCR aktif: {compressNote}
+              </p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="font-semibold">
+              Nama Toko / Lapak Pasar
+              <input
+                type="text"
+                value={merchantName}
+                onChange={(e) => setMerchantName(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-[var(--divider-soft)] bg-[var(--surface-canvas)] px-3 py-2 text-sm"
+              />
+            </label>
+            <label className="font-semibold">
+              Tanggal Belanja
+              <input
+                type="date"
+                value={receiptDate}
+                onChange={(e) => setReceiptDate(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-[var(--divider-soft)] bg-[var(--surface-canvas)] px-3 py-2 text-sm"
+              />
+            </label>
+          </div>
+
+          <datalist id="tf-ingredients-datalist">
+            {(data?.ingredients ?? []).map((ing) => (
+              <option key={ing.id} value={ing.displayName} />
+            ))}
+          </datalist>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                Baris Item Hasil OCR (Editable)
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setItems([...items, { ingredientName: '', qty: 1, unit: 'kg', unitPriceIdr: 0, confidence: 1 }])
+                }
+                className="inline-flex items-center gap-1 rounded-lg bg-[var(--surface-tint-emerald)] px-2.5 py-1 font-bold text-[var(--accent-pandan)]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Tambah Baris</span>
+              </button>
+            </div>
+
+            {items.map((row, idx) => (
+              <div key={idx} className="tone-band grid grid-cols-12 items-center gap-2 p-2.5">
+                <input
+                  type="text"
+                  list="tf-ingredients-datalist"
+                  placeholder="Nama bahan"
+                  value={row.ingredientName}
+                  onChange={(e) => {
+                    const next = [...items];
+                    next[idx] = { ...row, ingredientName: e.target.value };
+                    setItems(next);
+                  }}
+                  className="col-span-4 rounded-lg border border-[var(--divider-soft)] bg-[var(--surface-step-2)] px-2 py-1.5 text-xs font-semibold"
+                />
+                <input
+                  type="number"
+                  min={0.1}
+                  step={0.1}
+                  value={row.qty}
+                  onChange={(e) => {
+                    const next = [...items];
+                    next[idx] = { ...row, qty: Number(e.target.value) || 0 };
+                    setItems(next);
+                  }}
+                  className="col-span-2 rounded-lg border border-[var(--divider-soft)] bg-[var(--surface-step-2)] px-2 py-1.5 text-xs"
+                />
+                <input
+                  type="text"
+                  value={row.unit}
+                  onChange={(e) => {
+                    const next = [...items];
+                    next[idx] = { ...row, unit: e.target.value };
+                    setItems(next);
+                  }}
+                  className="col-span-2 rounded-lg border border-[var(--divider-soft)] bg-[var(--surface-step-2)] px-2 py-1.5 text-xs"
+                />
+                <input
+                  type="number"
+                  min={0}
+                  value={row.unitPriceIdr}
+                  onChange={(e) => {
+                    const next = [...items];
+                    next[idx] = { ...row, unitPriceIdr: Number(e.target.value) || 0 };
+                    setItems(next);
+                  }}
+                  className="col-span-2 rounded-lg border border-[var(--divider-soft)] bg-[var(--surface-step-2)] px-2 py-1.5 text-xs font-mono"
+                />
+                <div className="col-span-2 flex items-center justify-end gap-1">
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                      row.confidence < 0.8
+                        ? 'bg-[var(--surface-tint-spice)] text-[var(--accent-spice)]'
+                        : 'bg-[var(--surface-tint-emerald)] text-[var(--accent-pandan)]'
+                    }`}
+                    title="Skor Kepercayaan OCR"
+                  >
+                    {Math.round(row.confidence * 100)}%
+                  </span>
+                  {items.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setItems(items.filter((_, i) => i !== idx))}
+                      className="p-1 text-[var(--accent-danger)]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex items-center justify-between border-t border-[var(--divider-soft)] pt-3">
+            <span className="text-sm font-bold">
+              Total Nota: {formatIdr(items.reduce((s, it) => s + it.qty * it.unitPriceIdr, 0))}
+            </span>
+            <button
+              type="button"
+              data-testid="btn-ocr-save-expense"
+              onClick={() => saveExpenseMut.mutate()}
+              disabled={saveExpenseMut.isPending}
+              className="rounded-xl bg-[var(--accent-pandan)] px-4 py-2 text-xs font-bold text-[var(--accent-pandan-ink)]"
+            >
+              {saveExpenseMut.isPending ? 'Menyimpan...' : 'Simpan Pengeluaran'}
+            </button>
+          </div>
+        </div>
+      </dialog>
+    </div>
+  );
+}

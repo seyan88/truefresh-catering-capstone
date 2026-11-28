@@ -1,0 +1,21 @@
+{
+  "name": "true-fresh-capstone",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace=@truefresh/api run dev",
+    "dev:web": "npm --workspace=@truefresh/web run dev",
+    "build:shared": "npm --workspace=@truefresh/shared run build",
+    "build:api": "npm --workspace=@truefresh/api run build",
+    "build:web": "npm --workspace=@truefresh/web run build",
+    "build": "npm run build:shared && npm run build:api && npm run build:web",
+    "typecheck": "npm --workspace=@truefresh/shared run typecheck && npm --workspace=@truefresh/api run typecheck && npm --workspace=@truefresh/web run typecheck",
+    "test": "npm --workspace=@truefresh/api run test",
+    "start": "node apps/api/dist/server.js"
+  }
+}

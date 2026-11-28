@@ -1,0 +1,29 @@
+{
+  "hosting": {
+    "user_confirmed": true,
+    "target": "local_tailscale",
+    "is_commercial": false
+  },
+  "release": {
+    "is_public": false
+  },
+  "frontend": {
+    "enabled": true,
+    "legacy_scan_passed": true,
+    "taste_max_headline_lines": 1,
+    "one_live_thing": true,
+    "viewports_verified": {
+      "1440": true,
+      "768": true,
+      "390": true
+    },
+    "motion_or_tabs_used": true,
+    "smooth_scroll_verified": true,
+    "rapid_tab_switch_verified": true,
+    "no_bare_cdn_scripts": true,
+    "high_concurrency_required": true,
+    "read_cache_or_singleflight_enabled": true,
+    "static_asset_caching_enabled": true,
+    "load_test_100_ccu_passed": true
+  }
+}

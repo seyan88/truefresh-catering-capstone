@@ -1,0 +1,365 @@
+/* Adaptasi presisi referensi Instagram @code_and_craft.dev (Diagonal Emerald & Concentric Gold Bezel) */
+.login-stage {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem 1rem;
+  background-color: #f8f7f4;
+  background-image:
+    radial-gradient(circle at 12% 14%, rgba(212, 175, 55, 0.16), transparent 44%),
+    radial-gradient(circle at 88% 85%, rgba(6, 78, 59, 0.12), transparent 42%);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .login-stage {
+  background-color: #131b18;
+  background-image:
+    radial-gradient(circle at 12% 14%, rgba(212, 175, 55, 0.12), transparent 44%),
+    radial-gradient(circle at 88% 85%, rgba(6, 78, 59, 0.28), transparent 46%);
+}
+
+.border-shell {
+  width: 100%;
+  max-width: 780px;
+  padding: 1.5px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #d4af37 0%, rgba(6, 78, 59, 0.4) 48%, #f6e6b4 100%);
+  box-shadow: 0 24px 56px -20px rgba(2, 44, 34, 0.22);
+}
+
+.auth-card {
+  position: relative;
+  width: 100%;
+  height: 490px;
+  border-radius: 20.5px;
+  background-color: #fdfcf9;
+  overflow: hidden;
+  isolation: isolate;
+  color: #0f2922;
+}
+
+.auth-card .curved-shape {
+  position: absolute;
+  right: 0;
+  top: -5px;
+  width: 850px;
+  height: 600px;
+  background: linear-gradient(135deg, #022c22 0%, #064e3b 58%, #065f46 100%);
+  border-bottom: 1.5px solid #f6e6b4;
+  transform: rotate(10deg) skewY(40deg);
+  transform-origin: bottom right;
+  transition: transform 0.9s cubic-bezier(0.77, 0, 0.175, 1);
+  transition-delay: 0.22s;
+  z-index: 1;
+}
+
+.auth-card.active .curved-shape {
+  transform: rotate(0deg) skewY(0deg);
+  transition-delay: 0.1s;
+}
+
+.auth-card .curved-shape2 {
+  position: absolute;
+  left: 250px;
+  top: 100%;
+  width: 850px;
+  height: 700px;
+  background-color: #fdfcf9;
+  border-top: 1.5px solid #f6e6b4;
+  transform: rotate(0deg) skewY(0deg);
+  transform-origin: bottom left;
+  transition: transform 0.9s cubic-bezier(0.77, 0, 0.175, 1);
+  transition-delay: 0.1s;
+  z-index: 2;
+}
+
+.auth-card.active .curved-shape2 {
+  transform: rotate(-11deg) skewY(-45deg);
+  transition-delay: 0.28s;
+}
+
+.form-box {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  z-index: 4;
+}
+
+.form-box.login {
+  left: 0;
+  padding: 0 48px 0 42px;
+}
+
+.form-box.register {
+  right: 0;
+  padding: 0 42px 0 52px;
+  pointer-events: none;
+}
+
+.auth-card.active .form-box.login {
+  pointer-events: none;
+}
+
+.auth-card.active .form-box.register {
+  pointer-events: auto;
+}
+
+.form-box .anim {
+  transition:
+    transform 0.55s cubic-bezier(0.77, 0, 0.175, 1),
+    opacity 0.45s ease;
+}
+
+.form-box.login .anim {
+  transform: translateX(0);
+  opacity: 1;
+  transition-delay: 0.35s;
+}
+
+.auth-card.active .form-box.login .anim {
+  transform: translateX(-32px);
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+.form-box.register .anim {
+  transform: translateX(32px);
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+.auth-card.active .form-box.register .anim {
+  transform: translateX(0);
+  opacity: 1;
+  transition-delay: 0.38s;
+}
+
+.info-content {
+  position: absolute;
+  top: 0;
+  width: 44%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  z-index: 4;
+  color: rgba(248, 247, 244, 0.92);
+}
+
+.info-content.login {
+  right: 0;
+  text-align: right;
+  align-items: flex-end;
+  padding: 0 34px 32px 92px;
+}
+
+.info-content.register {
+  left: 0;
+  text-align: left;
+  align-items: flex-start;
+  padding: 0 72px 32px 38px;
+  pointer-events: none;
+}
+
+.info-content .anim {
+  transition:
+    transform 0.55s cubic-bezier(0.77, 0, 0.175, 1),
+    opacity 0.45s ease;
+}
+
+.info-content.login .anim {
+  transform: translateX(0);
+  opacity: 1;
+  transition-delay: 0.35s;
+}
+
+.auth-card.active .info-content.login .anim {
+  transform: translateX(32px);
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+.info-content.register .anim {
+  transform: translateX(-32px);
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+.auth-card.active .info-content.register .anim {
+  transform: translateX(0);
+  opacity: 1;
+  transition-delay: 0.38s;
+}
+
+.craft-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #526861;
+  margin-bottom: 6px;
+}
+
+.info-content .craft-eyebrow {
+  color: #f6e6b4;
+}
+
+.form-title {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #064e3b;
+  margin: 0 0 18px 0;
+  line-height: 1.1;
+}
+
+.gold-heading {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.12;
+  margin: 0 0 12px 0;
+  background: linear-gradient(135deg, #fbf0ce 0%, #e1bd5c 52%, #b98e2c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gold-heading em {
+  font-style: italic;
+  font-weight: 600;
+}
+
+.craft-input-box {
+  position: relative;
+  width: 100%;
+  height: 48px;
+  margin-bottom: 16px;
+}
+
+.craft-input-box input {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid rgba(6, 78, 59, 0.26);
+  padding: 16px 28px 4px 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #0f2922;
+  outline: none;
+  transition: border-color 0.25s ease;
+}
+
+.craft-input-box input:focus {
+  border-bottom-color: #047857;
+}
+
+.craft-input-box label {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  font-size: 14px;
+  font-weight: 500;
+  color: #526861;
+  pointer-events: none;
+  transition:
+    top 0.22s ease,
+    font-size 0.22s ease,
+    color 0.22s ease;
+}
+
+.craft-input-box input:focus + label,
+.craft-input-box input:not(:placeholder-shown) + label {
+  top: 4px;
+  transform: translateY(0);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #047857;
+}
+
+.craft-input-box .field-icon {
+  position: absolute;
+  right: 2px;
+  top: 52%;
+  transform: translateY(-50%);
+  color: #526861;
+  pointer-events: none;
+}
+
+.btn-submit-craft {
+  width: 100%;
+  height: 44px;
+  margin-top: 8px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #022c22 0%, #064e3b 60%, #065f46 100%);
+  color: #f6e6b4;
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.btn-submit-craft:hover {
+  transform: translateY(-1px);
+  border-color: #f6e6b4;
+}
+
+.btn-submit-craft:focus-visible,
+.switch-btn-craft:focus-visible {
+  outline: 2px solid #d4af37;
+  outline-offset: 2px;
+}
+
+.switch-btn-craft {
+  background: transparent;
+  border: none;
+  padding: 2px 4px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #047857;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .auth-card {
+    height: auto;
+    min-height: 440px;
+  }
+  .auth-card .curved-shape,
+  .auth-card .curved-shape2,
+  .info-content {
+    display: none;
+  }
+  .form-box {
+    position: relative;
+    width: 100%;
+    height: auto;
+    padding: 36px 26px 32px;
+  }
+  .auth-card:not(.active) .form-box.register {
+    display: none;
+  }
+  .auth-card.active .form-box.login {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-card .curved-shape,
+  .auth-card .curved-shape2,
+  .form-box .anim,
+  .info-content .anim {
+    transition-duration: 0ms !important;
+    transition-delay: 0ms !important;
+  }
+}
