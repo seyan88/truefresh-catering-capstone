@@ -39,23 +39,25 @@ export function LoginPage() {
 
   return (
     <div className="login-stage">
-      <div className="mb-4 flex w-full max-w-[780px] flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
-        <span className="font-semibold">True Fresh Catering Bali - Portal Akses Owner &amp; Dapur</span>
-        <div className="flex flex-wrap items-center gap-2">
+      <header className="login-topbar">
+        <div className="login-topbar-brand">
+          <span>True Fresh Catering Bali - Portal Akses Owner &amp; Dapur</span>
+        </div>
+        <div className="login-topbar-actions">
           <button
             type="button"
             data-testid="btn-login-start-spotlight"
             onClick={startSpotlightTour}
-            className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/70 bg-amber-400/20 px-3 py-1 font-bold text-[var(--ink-primary)] transition hover:bg-amber-400/30"
+            className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/70 bg-amber-400/20 px-3 py-1 font-bold text-[#0f2922] transition hover:bg-amber-400/30"
           >
-            <MousePointerClick className="h-3.5 w-3.5 text-[var(--accent-spice)]" />
+            <MousePointerClick className="h-3.5 w-3.5 text-[#b45309]" />
             <span>Tur Klik</span>
           </button>
           <button
             type="button"
             data-testid="btn-login-open-guide"
             onClick={() => openGuide({ audience: 'UMKM', route: '/login' })}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-pandan)] bg-[var(--surface-tint-emerald)] px-3 py-1 font-bold text-[var(--accent-pandan)] transition hover:opacity-90"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#047857] bg-[#ecfdf5] px-3 py-1 font-bold text-[#047857] transition hover:opacity-90"
           >
             <BookOpen className="h-3.5 w-3.5" />
             <span>Panduan &amp; Tutorial</span>
@@ -63,25 +65,46 @@ export function LoginPage() {
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="font-semibold text-[var(--accent-pandan)] underline underline-offset-4"
+            className="px-1 font-semibold text-[#064e3b] underline underline-offset-4 hover:text-[#047857]"
           >
             Lewati ke Dashboard &rarr;
           </button>
         </div>
-      </div>
+      </header>
 
-      <div className="border-shell">
-        <div className={`auth-card ${isKitchenMode ? 'active' : ''}`}>
-          <div className="curved-shape" aria-hidden="true" />
-          <div className="curved-shape2" aria-hidden="true" />
+      <div className={`auth-card ${isKitchenMode ? 'active' : ''}`}>
+        <div className="emerald-gold-edge" aria-hidden="true" />
+        <div className="emerald-curtain" aria-hidden="true" />
 
-          {/* Panel Kiri Default: Masuk Owner */}
-          <div
-            className="form-box login"
-            aria-hidden={isKitchenMode}
-            // @ts-expect-error React 19 boolean inert attribute
-            inert={isKitchenMode ? '' : undefined}
-          >
+        {/* Banner Sambutan Khusus Layar Kecil (< 900px) */}
+        <div className="mobile-hero-banner">
+          <p className="craft-eyebrow">{isKitchenMode ? 'PRODUKSI DAPUR' : 'TRUE FRESH BALI'}</p>
+          <h2 className="gold-heading">
+            {isKitchenMode ? (
+              <>
+                Fokus <em>Masak!</em>
+              </>
+            ) : (
+              <>
+                Selamat <em>Datang</em>
+              </>
+            )}
+          </h2>
+          <p className="max-w-[34rem] text-[13px] leading-relaxed text-[#f8f7f4]/90">
+            {isKitchenMode
+              ? 'Tampilan bersih berhuruf besar: total porsi paket aktif dan catatan alergi tanpa angka keuangan.'
+              : 'Kelola rekap chat WhatsApp, stiker thermal 70x50mm, dan pembukuan pasar tanpa lelah larut malam.'}
+          </p>
+        </div>
+
+        {/* Panel Kiri Default: Masuk Owner */}
+        <div
+          className="form-box login"
+          aria-hidden={isKitchenMode}
+          // @ts-expect-error React 19 boolean inert attribute
+          inert={isKitchenMode ? '' : undefined}
+        >
+          <div className="form-inner">
             <p className="craft-eyebrow anim">MEJA KENDALI OWNER</p>
             <h1 className="form-title anim">Masuk Owner</h1>
             <form onSubmit={(e) => handleSubmit(e, 'OWNER')}>
@@ -112,7 +135,7 @@ export function LoginPage() {
                   type="button"
                   onClick={() => setShowOwnerPass((v) => !v)}
                   aria-label="Tampilkan sandi"
-                  className="field-icon pointer-events-auto cursor-pointer bg-transparent border-0 p-0"
+                  className="field-icon pointer-events-auto cursor-pointer border-0 bg-transparent p-0"
                 >
                   {showOwnerPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -123,7 +146,7 @@ export function LoginPage() {
               </button>
             </form>
 
-            <p className="anim mt-4 text-center text-[13px] text-[#526861]">
+            <p className="anim mt-5 text-center text-[13.5px] text-[#526861]">
               Akses tim masak?{' '}
               <button
                 type="button"
@@ -135,36 +158,38 @@ export function LoginPage() {
               </button>
             </p>
           </div>
+        </div>
 
-          {/* Panel Editorial Kanan Default: Sambutan Owner */}
-          <div className="info-content login" aria-hidden={isKitchenMode}>
-            <p className="craft-eyebrow anim">TRUE FRESH BALI</p>
-            <h2 className="gold-heading anim">
-              Selamat <em>Datang</em>
-            </h2>
-            <p className="anim max-w-[195px] text-[13.5px] leading-relaxed">
-              Kelola rekap chat WhatsApp, stiker thermal 70x50mm, dan pembukuan pasar tanpa lelah larut malam.
-            </p>
-          </div>
+        {/* Panel Editorial Kanan Default: Sambutan Owner */}
+        <div className="info-content login" aria-hidden={isKitchenMode}>
+          <p className="craft-eyebrow anim">TRUE FRESH BALI</p>
+          <h2 className="gold-heading anim">
+            Selamat <em>Datang</em>
+          </h2>
+          <p className="anim max-w-[300px] text-[15px] leading-relaxed">
+            Kelola rekap chat WhatsApp, stiker thermal 70x50mm, dan pembukuan pasar tanpa lelah larut malam.
+          </p>
+        </div>
 
-          {/* Panel Editorial Kiri Active: Sambutan Dapur */}
-          <div className="info-content register" aria-hidden={!isKitchenMode}>
-            <p className="craft-eyebrow anim">PRODUKSI DAPUR</p>
-            <h2 className="gold-heading anim">
-              Fokus <em>Masak!</em>
-            </h2>
-            <p className="anim max-w-[220px] text-[13.5px] leading-relaxed">
-              Tampilan bersih berhuruf besar: total porsi paket aktif dan catatan alergi tanpa angka keuangan.
-            </p>
-          </div>
+        {/* Panel Editorial Kiri Active: Sambutan Dapur */}
+        <div className="info-content register" aria-hidden={!isKitchenMode}>
+          <p className="craft-eyebrow anim">PRODUKSI DAPUR</p>
+          <h2 className="gold-heading anim">
+            Fokus <em>Masak!</em>
+          </h2>
+          <p className="anim max-w-[300px] text-[15px] leading-relaxed">
+            Tampilan bersih berhuruf besar: total porsi paket aktif dan catatan alergi tanpa angka keuangan.
+          </p>
+        </div>
 
-          {/* Panel Kanan Active: Masuk Tim Dapur */}
-          <div
-            className="form-box register"
-            aria-hidden={!isKitchenMode}
-            // @ts-expect-error React 19 boolean inert attribute
-            inert={!isKitchenMode ? '' : undefined}
-          >
+        {/* Panel Kanan Active: Masuk Tim Dapur */}
+        <div
+          className="form-box register"
+          aria-hidden={!isKitchenMode}
+          // @ts-expect-error React 19 boolean inert attribute
+          inert={!isKitchenMode ? '' : undefined}
+        >
+          <div className="form-inner">
             <p className="craft-eyebrow anim">TABLET DAPUR WITA</p>
             <h2 className="form-title anim">Masuk Dapur</h2>
             <form onSubmit={(e) => handleSubmit(e, 'KITCHEN')}>
@@ -211,7 +236,7 @@ export function LoginPage() {
               </button>
             </form>
 
-            <p className="anim mt-4 text-center text-[13px] text-[#526861]">
+            <p className="anim mt-5 text-center text-[13.5px] text-[#526861]">
               Kembali ke pengelola?{' '}
               <button
                 type="button"
@@ -229,11 +254,11 @@ export function LoginPage() {
       {!hasSeenGuide && (
         <section
           data-testid="login-onboarding-strip"
-          className="mt-4 flex w-full max-w-[780px] flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--divider-soft)] bg-[var(--surface-step-2)] px-4 py-3 text-xs"
+          className="login-onboarding-floating flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs"
         >
           <div className="min-w-0">
-            <p className="font-bold text-[var(--ink-primary)]">Baru pertama kali membuka prototipe?</p>
-            <p className="text-[var(--ink-muted)]">
+            <p className="font-bold text-[#0f2922]">Baru pertama kali membuka prototipe?</p>
+            <p className="text-[#4a6158]">
               Pelajari alur lengkap dari Login sampai Cetak Resi Thermal dan rincian pembagian fitur Tim Capstone.
             </p>
           </div>
@@ -241,15 +266,15 @@ export function LoginPage() {
             <button
               type="button"
               onClick={startSpotlightTour}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/70 bg-amber-400/20 px-3 py-1.5 font-bold text-[var(--ink-primary)]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/70 bg-amber-400/20 px-3 py-1.5 font-bold text-[#0f2922]"
             >
-              <MousePointerClick className="h-3.5 w-3.5 text-[var(--accent-spice)]" />
+              <MousePointerClick className="h-3.5 w-3.5 text-[#b45309]" />
               <span>Mulai Tur Klik</span>
             </button>
             <button
               type="button"
               onClick={() => openGuide({ audience: 'UMKM', route: '/login' })}
-              className="rounded-lg bg-[var(--accent-pandan)] px-3 py-1.5 font-bold text-[var(--accent-pandan-ink)]"
+              className="rounded-lg bg-[#064e3b] px-3 py-1.5 font-bold text-[#f6e6b4]"
             >
               Panduan UMKM
             </button>
@@ -263,7 +288,7 @@ export function LoginPage() {
             <button
               type="button"
               onClick={markGuideSeen}
-              className="rounded-lg px-2 py-1.5 font-semibold text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+              className="rounded-lg px-2 py-1.5 font-semibold text-[#526861] hover:text-[#0f2922]"
             >
               Tutup
             </button>
