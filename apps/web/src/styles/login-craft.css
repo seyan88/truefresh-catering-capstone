@@ -1,4 +1,8 @@
 /* Full-bleed 100vw x 100dvh Diagonal Emerald & Concentric Gold Layout */
+html:has(.login-stage) {
+  scrollbar-gutter: auto;
+}
+
 .login-stage {
   position: relative;
   width: 100%;
@@ -353,7 +357,7 @@
   bottom: 20px;
   left: 28px;
   z-index: 20;
-  width: min(680px, calc(100vw - 240px));
+  width: min(520px, 37vw);
   background: rgba(253, 252, 249, 0.94);
   backdrop-filter: blur(12px);
   border: 1px solid rgba(212, 175, 55, 0.45);
@@ -366,7 +370,7 @@
     display: flex;
     flex-direction: column;
     min-height: 100dvh;
-    padding-bottom: 84px;
+    padding-bottom: 76px;
   }
 
   .login-topbar {
@@ -374,16 +378,26 @@
     top: auto;
     left: auto;
     right: auto;
-    padding: 14px 16px 10px;
+    padding: 10px 14px 8px;
+    gap: 6px;
     background-color: #033528;
     border-bottom: 1px solid rgba(212, 175, 55, 0.35);
     pointer-events: auto;
   }
 
-  .login-topbar-brand,
+  .login-topbar-brand {
+    width: 100%;
+    justify-content: space-between;
+    padding: 5px 12px;
+    font-size: 11px;
+  }
+
   .login-topbar-actions {
     width: 100%;
     justify-content: space-between;
+    padding: 4px 10px;
+    gap: 6px;
+    font-size: 11px;
   }
 
   .auth-card {
@@ -400,22 +414,37 @@
 
   .mobile-hero-banner {
     display: block;
-    padding: 20px 20px 22px;
+    padding: 12px 16px 14px;
     background: linear-gradient(135deg, #022c22 0%, #064e3b 62%, #065f46 100%);
     color: rgba(248, 247, 244, 0.94);
     border-bottom: 2px solid #d4af37;
   }
 
   .mobile-hero-banner .gold-heading {
-    font-size: 2rem;
-    margin-bottom: 8px;
+    font-size: 1.65rem;
+    margin-bottom: 4px;
   }
 
   .form-box {
     position: relative;
     width: 100%;
     height: auto;
-    padding: 28px 20px 20px;
+    padding: 18px 18px 10px;
+  }
+
+  .form-title {
+    font-size: 1.7rem;
+    margin-bottom: 14px;
+  }
+
+  .craft-input-box {
+    height: 46px;
+    margin-bottom: 12px;
+  }
+
+  .btn-submit-craft {
+    height: 44px;
+    margin-top: 6px;
   }
 
   .auth-card:not(.active) .form-box.register {
@@ -429,7 +458,8 @@
   .login-onboarding-floating {
     position: static;
     width: calc(100% - 32px);
-    margin: 8px 16px 0;
+    margin: 4px 16px 0;
+    padding: 10px 12px;
   }
 }
 
