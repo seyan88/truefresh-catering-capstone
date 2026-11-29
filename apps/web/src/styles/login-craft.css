@@ -153,7 +153,7 @@ html:has(.login-stage) {
 }
 
 /* Masuk Dapur -> Owner: teks Form Kiri baru muncul di 0.88s tepat saat tirai hijau meninggalkan sisi kiri */
-.form-box.login .anim {
+.auth-card:not(.active) .form-box.login .anim {
   opacity: 1;
   transform: translateX(0);
   transition:
@@ -161,15 +161,15 @@ html:has(.login-stage) {
     transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.88s;
 }
 
-.form-box.login .craft-input-box.anim:nth-child(2) {
+.auth-card:not(.active) .form-box.login .craft-input-box.anim:nth-child(2) {
   transition-delay: 0.92s;
 }
 
-.form-box.login .btn-submit-craft.anim {
+.auth-card:not(.active) .form-box.login .btn-submit-craft.anim {
   transition-delay: 0.96s;
 }
 
-.form-box.login .form-inner > p.anim:last-child {
+.auth-card:not(.active) .form-box.login .form-inner > p.anim:last-child {
   transition-delay: 0.98s;
 }
 
@@ -177,8 +177,8 @@ html:has(.login-stage) {
   opacity: 0;
   transform: translateX(-28px);
   transition:
-    opacity 0.2s ease 0s,
-    transform 0.26s ease 0s;
+    opacity 0.18s ease 0s,
+    transform 0.24s ease 0s;
 }
 
 /* Masuk Owner -> Dapur: form kanan tetap opacity: 0 selama tirai hijau menutup kanan, lalu muncul di 0.78s */
@@ -242,7 +242,7 @@ html:has(.login-stage) {
 }
 
 /* Sambutan Owner masuk di 0.60s setelah tirai gading melipat turun */
-.info-content.login .anim {
+.auth-card:not(.active) .info-content.login .anim {
   opacity: 1;
   transform: translateX(0);
   transition:
@@ -254,8 +254,8 @@ html:has(.login-stage) {
   opacity: 0;
   transform: translateX(28px);
   transition:
-    opacity 0.2s ease 0s,
-    transform 0.26s ease 0s;
+    opacity 0.18s ease 0s,
+    transform 0.24s ease 0s;
 }
 
 /* Sambutan Dapur masuk di 0.54s setelah sisi kiri penuh emerald */
