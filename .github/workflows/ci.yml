@@ -1,0 +1,36 @@
+name: CI Build & API Contract Verification
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  ci:
+    name: Build, Typecheck & Vitest Suite (Node 22)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 (required for node:sqlite)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install workspace dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build shared contracts, Express v5 API & React web
+        run: npm run build
+
+      - name: Run strict TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run Vitest + Supertest API & concurrency suite
+        run: npm run test
