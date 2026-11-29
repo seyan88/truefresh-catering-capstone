@@ -176,7 +176,7 @@ export function LoginPage() {
             <h2 className="gold-heading anim">
               Fokus <em>Masak!</em>
             </h2>
-            <p className="anim max-w-[225px] text-[13.5px] leading-relaxed">
+            <p className="anim max-w-[195px] text-[13.5px] leading-relaxed">
               Tampilan bersih berhuruf besar: total porsi paket aktif dan catatan alergi tanpa angka keuangan.
             </p>
           </div>

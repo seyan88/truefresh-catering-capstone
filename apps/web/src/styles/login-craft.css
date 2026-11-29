@@ -83,7 +83,6 @@
 .curved-shape,
 .curved-shape2 {
   position: absolute;
-  width: 986px;
   pointer-events: none;
   will-change: transform;
 }
@@ -91,6 +90,7 @@
 .curved-shape {
   right: -11px;
   top: -11px;
+  width: 986px;
   height: 672px;
   background: linear-gradient(135deg, #022c22 0%, #064e3b 58%, #065f46 100%);
   border-bottom: 1.5px solid #f6e6b4;
@@ -106,9 +106,10 @@
 }
 
 .curved-shape2 {
-  left: 207px;
+  left: 385px;
   top: 100%;
-  height: 762px;
+  width: 1100px;
+  height: 1250px;
   background-color: #fdfcf9;
   border-top: 1.5px solid transparent;
   transform-origin: bottom left;
@@ -206,7 +207,7 @@
   left: 0;
   text-align: left;
   align-items: flex-start;
-  padding: 0 80px 34px 42px;
+  padding: 0 36px 68px 36px;
 }
 
 .info-content .anim {
