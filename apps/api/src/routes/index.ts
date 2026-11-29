@@ -8,6 +8,8 @@ import { KitchenController } from '../controllers/kitchen.controller.js';
 import { OrdersController } from '../controllers/orders.controller.js';
 import { ReviewsController } from '../controllers/reviews.controller.js';
 import { ThermalController } from '../controllers/thermal.controller.js';
+import { createOcrProvider } from '../integrations/ai-ocr/ocr.provider.js';
+import { createAnalyticsProvider } from '../integrations/data-science/analytics.provider.js';
 import type { TtlSingleflightCache } from '../services/cache.js';
 import { AsyncKeyMutex } from '../services/concurrencyLock.js';
 import { FinanceRepository, FinanceService } from '../services/finance.service.js';
@@ -34,13 +36,17 @@ export function registerRoutes(
   const financeRepo = new FinanceRepository(db);
   const financeService = new FinanceService(financeRepo, cache);
 
+  // Kamar Integrasi OOP (AI/OCR & Data Science — siap TypeScript maupun HTTP/Python)
+  const ocrProvider = createOcrProvider(env);
+  const analyticsProvider = createAnalyticsProvider(db, env);
+
   // Domain OOP Controllers
   const healthAuthCtrl = new HealthAuthController(db, env);
   const ordersCtrl = new OrdersController(orderService);
   const thermalCtrl = new ThermalController(db);
   const kitchenCtrl = new KitchenController(db, cache);
-  const financeCtrl = new FinanceController(financeService, env);
-  const analyticsCtrl = new AnalyticsController(db, cache);
+  const financeCtrl = new FinanceController(financeService, ocrProvider, env);
+  const analyticsCtrl = new AnalyticsController(analyticsProvider, cache);
   const reviewsCtrl = new ReviewsController(db, env, cache);
 
   app.use('/', createHealthAuthRouter(healthAuthCtrl));

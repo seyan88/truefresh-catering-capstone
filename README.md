@@ -1,33 +1,43 @@
 # True Fresh Catering Bali — Operational Capstone Platform
 
-Sistem operasional katering harian **True Fresh Catering Bali**: manajemen antrean chat WhatsApp & template copy-paste order, kalibrasi serta cetak PDF stiker thermal `70×50 mm` / `100×75 mm`, tampilan dapur **Zero-Finance**, buku kas & simulasi OCR struk pasar, analitik margin **Data Science**, serta ruang review tim Capstone.
+Sistem operasional katering harian **True Fresh Catering Bali**: manajemen antrean chat WhatsApp & template copy-paste order, kalibrasi serta cetak PDF stiker thermal `70×50 mm` / `100×75 mm`, tampilan dapur **Zero-Finance**, buku kas & modul OCR struk pasar, analitik margin **Data Science**, serta ruang review tim Capstone.
 
 ## Arsitektur & Stack Teknologi
 
-- **Backend (`apps/api`)**: Node.js 22 LTS (Pure ESM, TypeScript Strict), **Express.js v5**, SQLite (`node:sqlite` mode WAL), Zod DTO validation, Helmet, CORS, Compression, Rate Limit, Multer + Sharp WebP sanitizer (`review <=150 KB @ 1280px`, `receipt <=400 KB @ 1600px`), Pino structured logger, OpenAPI 3.1.0 (`/api/v1/docs`).
-- **Frontend (`apps/web`)**: React 19 + Vite, Tailwind CSS, TanStack Query (Server State), Zustand (UI State), jsPDF generator ukuran kertas thermal native, serta **Panduan & Tur Klik** interaktif lintas halaman.
-- **Kontrak Bersama (`packages/shared`)**: Skema Zod & tipe TypeScript tunggal untuk validasi klien-server.
-- **Infrastruktur & Pengujian**: Docker non-root (`Dockerfile` + `docker-compose.yml`), Vitest + Supertest (`13` suite pengujian termasuk uji beban konkuren `100 CCU`).
+- **Backend (`apps/api`)**: Node.js 22 LTS (Pure ESM, TypeScript Strict), **Express.js v5 OOP** (`BaseController`, `Services`, `Repositories`, `AsyncKeyMutex` 4-layer anti-duplicate order), SQLite (`node:sqlite` mode WAL), Zod DTO validation, Helmet, CORS, Compression, Rate Limit, Multer + Sharp WebP sanitizer (`review <=150 KB @ 1280px`, `receipt <=400 KB @ 1600px`), Pino structured logger, OpenAPI 3.1.0 (`/api/v1/docs`).
+- **Frontend (`apps/web`)**: React 19 + TypeScript (`.tsx`/`.ts`) + Vite, Tailwind CSS, TanStack Query (Server State), Zustand (UI State), OOP API client (`BaseApiService`), jsPDF generator ukuran kertas thermal native, serta **Panduan & Tur Klik** interaktif lintas halaman.
+- **Kontrak Bersama (`packages/shared`)**: Skema Zod & tipe TypeScript tunggal untuk validasi klien–server.
+- **Kamar Layanan Eksternal (`services/`)**: Ruang terisolasi opsional (`ai-ocr/` & `data-science/`) jika tim AI/DS memakai Python FastAPI/ML via `AI_OCR_SERVICE_URL` / `DS_ANALYTICS_SERVICE_URL`.
+- **Infrastruktur & CI/CD**: Docker non-root (`Dockerfile` + `docker-compose.yml`), Vitest + Supertest (`18` pengujian termasuk uji beban konkuren `100 CCU` & anti-race-condition), serta GitHub Actions CI + Auto-Deploy CD ke Ubuntu Server.
 
-## Struktur Folder Utama
+## Struktur Kamar Kerja Tim
 
 ```
 apps/
-  api/
+  web/                            # Kamar Fullstack #2 (Vani) — Frontend React 19 + Vite
+    README.md                     # Panduan kamar Frontend & penjelasan .tsx vs .jsx Dicoding
+  api/                            # Kamar Fullstack #1 (Sulastian) — Backend Express v5 OOP
     src/
-      config/       # Loader .env & Pino logger
-      contracts/    # Spesifikasi OpenAPI 3.1 & HTML docs explorer
-      controllers/  # Request handlers per domain
-      db/           # Skema SQLite WAL & data seed
-      middleware/   # RequestId, Helmet/CORS/RateLimit, RBAC, Zod validate, Multer, ErrorHandler
-      routes/       # Router Express modular
-      services/     # Order/Finance transactions, TTL+Singleflight cache, WA/Excel parser, Sharp WebP
-    tests/          # Suite Vitest + Supertest
-  web/              # Aplikasi React SPA
+      config/                     # Loader .env (termasuk AI/DS service URL) & Pino logger
+      contracts/                  # Spesifikasi OpenAPI 3.1 & HTML docs explorer
+      controllers/                # 7 OOP Controllers mewarisi BaseController
+      core/                       # BaseController
+      db/                         # Skema SQLite WAL (11 tabel) & seed otomatis
+      integrations/
+        ai-ocr/                   # Kamar Adapter AI/OCR (BaseOcrProvider + HttpOcrProvider)
+        data-science/             # Kamar Adapter DS (BaseAnalyticsProvider + HttpAnalyticsProvider)
+      middleware/                 # RequestId, Helmet/CORS/RateLimit, RBAC, Zod validate, Multer, ErrorHandler
+      routes/                     # Router Express modular + Dependency Injection
+      services/                   # OrderRepository/Service, FinanceRepository/Service, AsyncKeyMutex, WA/Excel parser
+    tests/                        # Suite Vitest + Supertest (18 pengujian)
+services/
+  ai-ocr/                         # Kamar Python/eksternal opsional untuk AI Engineering (Widzar & Ilyasa)
+  data-science/                   # Kamar Python/eksternal opsional untuk Data Science (Axel & Jihan)
 packages/
-  shared/           # Kontrak Zod & DTO bersama
-docs/               # PRD, TRD, Tasks, & Kontrak API
-deploy/             # Skrip deployment ke Ubuntu Server
+  shared/                         # Kontrak Zod & DTO bersama
+docs/                             # PRD, TRD, Tasks, & Kontrak API
+deploy/                           # Skrip deploy manual & setup GitHub Self-Hosted Runner
+CONTRIBUTING.md                   # Panduan kolaborasi lengkap & pembagian ruang lingkup tiap anggota
 ```
 
 ## Menjalankan Secara Lokal
@@ -52,6 +62,6 @@ npm start
 
 Setelah berjalan:
 - Aplikasi Web: `http://127.0.0.1:3090`
-- Dokumentasi Kontrak API Interaktif: `http://127.0.0.1:3090/api/v1/docs`
+- Dokumentasi Kontrak API Interaktif: `http://127.0.0.1:3090/api/v1/docs` (Live: `https://capstone.oxiox.my.id/api/v1/docs`)
 - Spesifikasi OpenAPI JSON: `http://127.0.0.1:3090/api/v1/openapi.json`
 - Health Probe: `http://127.0.0.1:3090/healthz` & `http://127.0.0.1:3090/readyz`

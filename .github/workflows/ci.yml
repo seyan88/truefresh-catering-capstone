@@ -1,4 +1,4 @@
-name: CI Build & API Contract Verification
+name: CI Build, Test & Auto-Deploy Live
 
 on:
   push:
@@ -34,3 +34,52 @@ jobs:
 
       - name: Run Vitest + Supertest API & concurrency suite
         run: npm run test
+
+  deploy:
+    name: Auto-Deploy ke Production Server (capstone.oxiox.my.id)
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, x64, truefresh-prod]
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout kode terbaru main
+        uses: actions/checkout@v4
+
+      - name: Sinkronkan berkas proyek sambil melindungi data SQLite & uploads produksi
+        run: |
+          mkdir -p /home/denian/truefresh-capstone
+          rsync -a --delete \
+            --exclude '.git' \
+            --exclude '.env' \
+            --exclude 'node_modules' \
+            --exclude 'data' \
+            --exclude 'uploads' \
+            --exclude 'qa-screenshots' \
+            --exclude 'denian-wa-bridge' \
+            --exclude 'arsip_diskusi_chat_wa' \
+            --exclude 'audio_scratch' \
+            "${{ github.workspace }}/" /home/denian/truefresh-capstone/
+          cd /home/denian/truefresh-capstone
+          cp -n .env.example .env || true
+
+      - name: Build & restart kontainer Docker non-root di port 3090
+        working-directory: /home/denian/truefresh-capstone
+        run: docker compose up -d --build
+
+      - name: Verifikasi /healthz dan /readyz (SQLite WAL aktif)
+        run: |
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:3090/healthz >/dev/null 2>&1; then
+              curl -fsS http://127.0.0.1:3090/healthz
+              echo ""
+              curl -fsS http://127.0.0.1:3090/readyz
+              echo ""
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Healthcheck gagal setelah menunggu 30 detik"
+          exit 1

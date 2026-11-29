@@ -1,0 +1,18 @@
+# Pemetaan Penanggung Jawab Kamar Kerja (CODEOWNERS)
+# Setelah rekan tim resmi bergabung sebagai Collaborator di GitHub,
+# tambahkan @username GitHub mereka pada jalur kamar masing-masing di bawah ini.
+
+# Default Lead Reviewer (Backend Core, Database, Security, CI/CD)
+* @seyan88
+
+# Kamar Frontend React (Fullstack #2 — Vani: tambahkan @username_vani setelah @seyan88)
+/apps/web/ @seyan88
+
+# Kamar Integrasi AI / OCR (Widzar & Ilyasa: tambahkan @username_widzar @username_ilyasa)
+/apps/api/src/integrations/ai-ocr/ @seyan88
+/apps/api/src/services/waParser.ts @seyan88
+/services/ai-ocr/ @seyan88
+
+# Kamar Integrasi Data Science (Axel & Jihan: tambahkan @username_axel @username_jihan)
+/apps/api/src/integrations/data-science/ @seyan88
+/services/data-science/ @seyan88

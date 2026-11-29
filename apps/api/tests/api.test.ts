@@ -39,6 +39,7 @@ beforeAll(async () => {
     COOKIE_SECRET: 'test-cookie-secret-key-min-32-characters-long',
     MAX_UPLOAD_DIR_MB: 100,
     PUBLIC_ORIGIN: 'http://localhost:3090',
+    INTEGRATION_TIMEOUT_MS: 8000,
   };
   built = await buildApp(env, { enableRateLimit: false, logger: false });
 });
@@ -438,5 +439,37 @@ describe('Race-Condition & Anti-Duplicate Order Protection', () => {
       (e) => e.orderId === orderId && e.entryType === 'INCOME',
     );
     expect(incomeRowsForOrder.length).toBe(1);
+  });
+});
+
+describe('Division Integration Rooms (AI/OCR & Data Science OOP Providers)', () => {
+  it('routes POST /api/v1/finance/ocr-simulate through BaseOcrProvider for printed and handwriting hints', async () => {
+    const handwriting = await request(built.app)
+      .post('/api/v1/finance/ocr-simulate')
+      .set('x-tf-role', 'OWNER')
+      .send({ receiptTypeHint: 'handwriting' });
+    expect(handwriting.status).toBe(200);
+    expect(handwriting.body.data.receiptType).toBe('handwriting');
+    expect(handwriting.body.data.provider).toBe('simulated-builtin');
+    expect(handwriting.body.data.items.length).toBe(3);
+
+    const printed = await request(built.app)
+      .post('/api/v1/finance/ocr-simulate')
+      .set('x-tf-role', 'OWNER')
+      .send({ receiptTypeHint: 'printed' });
+    expect(printed.status).toBe(200);
+    expect(printed.body.data.receiptType).toBe('printed');
+    expect(printed.body.data.merchantName).toContain('Lotte');
+  });
+
+  it('routes GET /api/v1/analytics/overview through BaseAnalyticsProvider with provider metadata', async () => {
+    const res = await request(built.app)
+      .get('/api/v1/analytics/overview')
+      .set('x-tf-role', 'OWNER');
+    expect(res.status).toBe(200);
+    expect(res.body.data.provider).toBe('sqlite-builtin');
+    expect(Array.isArray(res.body.data.packageMargins)).toBe(true);
+    expect(Array.isArray(res.body.data.loyalCustomers)).toBe(true);
+    expect(Array.isArray(res.body.data.ingredientPriceWatch)).toBe(true);
   });
 });

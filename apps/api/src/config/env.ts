@@ -37,6 +37,17 @@ const EnvSchema = z.object({
   COOKIE_SECRET: z.string().min(16).default('truefresh-bali-capstone-hmac-secret-2026-oxiox-my-id-secure'),
   MAX_UPLOAD_DIR_MB: z.coerce.number().int().min(10).max(5000).default(500),
   PUBLIC_ORIGIN: z.string().default('https://capstone.oxiox.my.id'),
+  AI_OCR_SERVICE_URL: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+  DS_ANALYTICS_SERVICE_URL: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+  INTEGRATION_TIMEOUT_MS: z.coerce.number().int().min(500).max(30000).default(8000),
 });
 
 export type AppEnv = z.infer<typeof EnvSchema>;

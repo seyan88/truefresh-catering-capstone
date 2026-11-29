@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import type { AppEnv } from '../config/env.js';
 import { BaseController } from '../core/BaseController.js';
-import { todayIsoWita } from '../db/seed.js';
+import type { BaseOcrProvider } from '../integrations/ai-ocr/ocr.provider.js';
 import type { FinanceService } from '../services/finance.service.js';
 import { sanitizeAndStoreWebP } from '../services/imageStorage.js';
 
@@ -11,6 +11,7 @@ import { sanitizeAndStoreWebP } from '../services/imageStorage.js';
 export class FinanceController extends BaseController {
   constructor(
     private readonly financeService: FinanceService,
+    private readonly ocrProvider: BaseOcrProvider,
     private readonly env: AppEnv,
   ) {
     super();
@@ -29,10 +30,12 @@ export class FinanceController extends BaseController {
     const rawHint = (req.body as { receiptTypeHint?: unknown } | undefined)?.receiptTypeHint;
     const receiptType: 'printed' | 'handwriting' = rawHint === 'handwriting' ? 'handwriting' : 'printed';
     let storedImage = { publicPath: '', byteSize: 0, widthPx: 0, heightPx: 0 };
+    let uploadedFile: Express.Multer.File | undefined;
 
     const files = req.files as Express.Multer.File[] | undefined;
     if (files && files.length > 0 && files[0].buffer.length > 0) {
-      const saved = await sanitizeAndStoreWebP(files[0].buffer, 'receipt', this.env.UPLOAD_DIR, this.env.MAX_UPLOAD_DIR_MB);
+      uploadedFile = files[0];
+      const saved = await sanitizeAndStoreWebP(uploadedFile.buffer, 'receipt', this.env.UPLOAD_DIR, this.env.MAX_UPLOAD_DIR_MB);
       storedImage = {
         publicPath: saved.publicPath,
         byteSize: saved.byteSize,
@@ -41,30 +44,25 @@ export class FinanceController extends BaseController {
       };
     }
 
-    const simulatedItems =
-      receiptType === 'handwriting'
-        ? [
-            { ingredientName: 'Ayam Fillet', qty: 4, unit: 'kg', unitPriceIdr: 44000, confidence: 0.93 },
-            { ingredientName: 'Sawi Ijo', qty: 3, unit: 'ikat', unitPriceIdr: 7000, confidence: 0.67 },
-            { ingredientName: 'Bawang Merah', qty: 1.5, unit: 'kg', unitPriceIdr: 36000, confidence: 0.72 },
-          ]
-        : [
-            { ingredientName: 'Beras Pulen', qty: 10, unit: 'kg', unitPriceIdr: 15500, confidence: 0.98 },
-            { ingredientName: 'Minyak Goreng', qty: 4, unit: 'liter', unitPriceIdr: 18000, confidence: 0.97 },
-            { ingredientName: 'Telur Ayam', qty: 1, unit: 'krat', unitPriceIdr: 54000, confidence: 0.95 },
-          ];
+    const extraction = await this.ocrProvider.extractReceipt({
+      receiptType,
+      imageBuffer: uploadedFile?.buffer,
+      originalFilename: uploadedFile?.originalname,
+      publicPath: storedImage.publicPath,
+    });
 
     this.ok(res, {
-      receiptType,
-      merchantName: receiptType === 'handwriting' ? 'Pasar Badung - Lapak Ibu Komang' : 'Lotte Grosir Denpasar',
-      receiptDate: todayIsoWita(),
+      receiptType: extraction.receiptType,
+      merchantName: extraction.merchantName,
+      receiptDate: extraction.receiptDate,
       receiptImagePath: storedImage.publicPath,
       imageStats: {
         byteSize: storedImage.byteSize,
         widthPx: storedImage.widthPx,
         heightPx: storedImage.heightPx,
       },
-      items: simulatedItems,
+      items: extraction.items,
+      provider: extraction.provider,
     });
   };
 
