@@ -30,7 +30,7 @@ Pertahankan isolasi per kamar kerja dan per modul agar maintenance fitur tidak s
   ```
 - **GitHub Actions CI + Auto-Deploy CD (`.github/workflows/ci.yml`):**
   - Job `ci` berjalan otomatis di `ubuntu-latest` (Node 22) pada setiap `push` dan `pull_request` ke `main`.
-  - Job `deploy` berjalan otomatis **hanya** setelah `ci` hijau dan perubahan di-merge/push ke `main` (`if: github.event_name == 'push' && github.ref == 'refs/heads/main'`), menargetkan **GitHub Self-Hosted Runner** (`[self-hosted, linux, x64, truefresh-prod]`) di Ubuntu Server (`100.96.90.104`) untuk membangun ulang container `truefresh-capstone-proto` dan memverifikasi `/healthz` + `/readyz` (`sqliteWal: true`).
+  - Job `deploy` berjalan otomatis **hanya** setelah `ci` hijau dan perubahan di-merge/push ke `main` oleh lead `seyan88` (`if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'seyan88'`), menargetkan **GitHub Self-Hosted Runner** (`[self-hosted, linux, x64, truefresh-prod]`) di Ubuntu Server (`100.96.90.104`) untuk membangun ulang container `truefresh-capstone-proto` dan memverifikasi `/healthz` + `/readyz` (`sqliteWal: true`).
   - Fallback deploy manual tetap tersedia lewat `./deploy/deploy-ubuntuserver.sh`.
 
 ## 4. Pencatatan Primary Brain (WSL Obsidian Only)

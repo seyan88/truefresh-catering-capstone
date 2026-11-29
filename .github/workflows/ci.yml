@@ -38,7 +38,7 @@ jobs:
   deploy:
     name: Auto-Deploy ke Production Server (capstone.oxiox.my.id)
     needs: ci
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'seyan88'
     runs-on: [self-hosted, linux, x64, truefresh-prod]
     concurrency:
       group: production-deploy
