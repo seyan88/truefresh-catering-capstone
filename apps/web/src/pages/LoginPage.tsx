@@ -73,10 +73,8 @@ export function LoginPage() {
       </header>
 
       <div className={`auth-card ${isKitchenMode ? 'active' : ''}`}>
-        <div className="emerald-gold-edge" aria-hidden="true" />
-        <div className="emerald-curtain" aria-hidden="true" />
-        <div className="ivory-gold-edge" aria-hidden="true" />
-        <div className="ivory-curtain" aria-hidden="true" />
+        <div className="curved-shape" aria-hidden="true" />
+        <div className="curved-shape2" aria-hidden="true" />
 
         {/* Banner Sambutan Khusus Layar Kecil (< 900px) */}
         <div className="mobile-hero-banner">
