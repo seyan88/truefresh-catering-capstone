@@ -72,39 +72,39 @@ export function LoginPage() {
         </div>
       </header>
 
-      <div className={`auth-card ${isKitchenMode ? 'active' : ''}`}>
-        <div className="curved-shape" aria-hidden="true" />
-        <div className="curved-shape2" aria-hidden="true" />
+      <div className="border-shell">
+        <div className={`auth-card ${isKitchenMode ? 'active' : ''}`}>
+          <div className="curved-shape" aria-hidden="true" />
+          <div className="curved-shape2" aria-hidden="true" />
 
-        {/* Banner Sambutan Khusus Layar Kecil (< 900px) */}
-        <div className="mobile-hero-banner">
-          <p className="craft-eyebrow">{isKitchenMode ? 'PRODUKSI DAPUR' : 'TRUE FRESH BALI'}</p>
-          <h2 className="gold-heading">
-            {isKitchenMode ? (
-              <>
-                Fokus <em>Masak!</em>
-              </>
-            ) : (
-              <>
-                Selamat <em>Datang</em>
-              </>
-            )}
-          </h2>
-          <p className="max-w-[34rem] text-[13px] leading-relaxed text-[#f8f7f4]/90">
-            {isKitchenMode
-              ? 'Tampilan bersih berhuruf besar: total porsi paket aktif dan catatan alergi tanpa angka keuangan.'
-              : 'Kelola rekap chat WhatsApp, stiker thermal 70x50mm, dan pembukuan pasar tanpa lelah larut malam.'}
-          </p>
-        </div>
+          {/* Banner Sambutan Khusus Layar Kecil (< 760px) */}
+          <div className="mobile-hero-banner">
+            <p className="craft-eyebrow">{isKitchenMode ? 'PRODUKSI DAPUR' : 'TRUE FRESH BALI'}</p>
+            <h2 className="gold-heading">
+              {isKitchenMode ? (
+                <>
+                  Fokus <em>Masak!</em>
+                </>
+              ) : (
+                <>
+                  Selamat <em>Datang</em>
+                </>
+              )}
+            </h2>
+            <p className="max-w-[34rem] text-[13px] leading-relaxed text-[#f8f7f4]/90">
+              {isKitchenMode
+                ? 'Tampilan bersih berhuruf besar: total porsi paket aktif dan catatan alergi tanpa angka keuangan.'
+                : 'Kelola rekap chat WhatsApp, stiker thermal 70x50mm, dan pembukuan pasar tanpa lelah larut malam.'}
+            </p>
+          </div>
 
-        {/* Panel Kiri Default: Masuk Owner */}
-        <div
-          className="form-box login"
-          aria-hidden={isKitchenMode}
-          // @ts-expect-error React 19 boolean inert attribute
-          inert={isKitchenMode ? '' : undefined}
-        >
-          <div className="form-inner">
+          {/* Panel Kiri Default: Masuk Owner */}
+          <div
+            className="form-box login"
+            aria-hidden={isKitchenMode}
+            // @ts-expect-error React 19 boolean inert attribute
+            inert={isKitchenMode ? '' : undefined}
+          >
             <p className="craft-eyebrow anim">MEJA KENDALI OWNER</p>
             <h1 className="form-title anim">Masuk Owner</h1>
             <form onSubmit={(e) => handleSubmit(e, 'OWNER')}>
@@ -146,7 +146,7 @@ export function LoginPage() {
               </button>
             </form>
 
-            <p className="anim mt-5 text-center text-[13.5px] text-[#526861]">
+            <p className="anim mt-4 text-center text-[13px] text-[#526861]">
               Akses tim masak?{' '}
               <button
                 type="button"
@@ -158,38 +158,36 @@ export function LoginPage() {
               </button>
             </p>
           </div>
-        </div>
 
-        {/* Panel Editorial Kanan Default: Sambutan Owner */}
-        <div className="info-content login" aria-hidden={isKitchenMode}>
-          <p className="craft-eyebrow anim">TRUE FRESH BALI</p>
-          <h2 className="gold-heading anim">
-            Selamat <em>Datang</em>
-          </h2>
-          <p className="anim max-w-[300px] text-[15px] leading-relaxed">
-            Kelola rekap chat WhatsApp, stiker thermal 70x50mm, dan pembukuan pasar tanpa lelah larut malam.
-          </p>
-        </div>
+          {/* Panel Editorial Kanan Default: Sambutan Owner */}
+          <div className="info-content login" aria-hidden={isKitchenMode}>
+            <p className="craft-eyebrow anim">TRUE FRESH BALI</p>
+            <h2 className="gold-heading anim">
+              Selamat <em>Datang</em>
+            </h2>
+            <p className="anim max-w-[215px] text-[13.5px] leading-relaxed">
+              Kelola rekap chat WhatsApp, stiker thermal 70x50mm, dan pembukuan pasar tanpa lelah larut malam.
+            </p>
+          </div>
 
-        {/* Panel Editorial Kiri Active: Sambutan Dapur */}
-        <div className="info-content register" aria-hidden={!isKitchenMode}>
-          <p className="craft-eyebrow anim">PRODUKSI DAPUR</p>
-          <h2 className="gold-heading anim">
-            Fokus <em>Masak!</em>
-          </h2>
-          <p className="anim max-w-[300px] text-[15px] leading-relaxed">
-            Tampilan bersih berhuruf besar: total porsi paket aktif dan catatan alergi tanpa angka keuangan.
-          </p>
-        </div>
+          {/* Panel Editorial Kiri Active: Sambutan Dapur */}
+          <div className="info-content register" aria-hidden={!isKitchenMode}>
+            <p className="craft-eyebrow anim">PRODUKSI DAPUR</p>
+            <h2 className="gold-heading anim">
+              Fokus <em>Masak!</em>
+            </h2>
+            <p className="anim max-w-[225px] text-[13.5px] leading-relaxed">
+              Tampilan bersih berhuruf besar: total porsi paket aktif dan catatan alergi tanpa angka keuangan.
+            </p>
+          </div>
 
-        {/* Panel Kanan Active: Masuk Tim Dapur */}
-        <div
-          className="form-box register"
-          aria-hidden={!isKitchenMode}
-          // @ts-expect-error React 19 boolean inert attribute
-          inert={!isKitchenMode ? '' : undefined}
-        >
-          <div className="form-inner">
+          {/* Panel Kanan Active: Masuk Tim Dapur */}
+          <div
+            className="form-box register"
+            aria-hidden={!isKitchenMode}
+            // @ts-expect-error React 19 boolean inert attribute
+            inert={!isKitchenMode ? '' : undefined}
+          >
             <p className="craft-eyebrow anim">TABLET DAPUR WITA</p>
             <h2 className="form-title anim">Masuk Dapur</h2>
             <form onSubmit={(e) => handleSubmit(e, 'KITCHEN')}>
@@ -236,7 +234,7 @@ export function LoginPage() {
               </button>
             </form>
 
-            <p className="anim mt-5 text-center text-[13.5px] text-[#526861]">
+            <p className="anim mt-4 text-center text-[13px] text-[#526861]">
               Kembali ke pengelola?{' '}
               <button
                 type="button"
@@ -254,11 +252,11 @@ export function LoginPage() {
       {!hasSeenGuide && (
         <section
           data-testid="login-onboarding-strip"
-          className="login-onboarding-floating flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs"
+          className="login-onboarding-strip mt-4 flex w-full max-w-[850px] flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e3dcc8] bg-[#fdfcf9] px-4 py-3 text-xs shadow-sm"
         >
           <div className="min-w-0">
             <p className="font-bold text-[#0f2922]">Baru pertama kali membuka prototipe?</p>
-            <p className="text-[#4a6158]">
+            <p className="text-[#526861]">
               Pelajari alur lengkap dari Login sampai Cetak Resi Thermal dan rincian pembagian fitur Tim Capstone.
             </p>
           </div>
