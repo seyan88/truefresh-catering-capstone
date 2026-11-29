@@ -1,29 +1,27 @@
-/* Adaptasi presisi referensi Instagram @code_and_craft.dev (DgKiOfZCNj3 — Slide 2 & Slide 5–7) */
+/* Fullscreen 100vw x 100dvh Diagonal Curtain Wipe dengan Timing Teks Sinkron Tirai */
+html:has(.login-stage) {
+  scrollbar-gutter: auto;
+}
+
 .login-stage {
+  position: relative;
+  width: 100%;
   min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 76px 16px 88px;
-  background-color: #f8f7f4;
-  background-image:
-    radial-gradient(circle at 20% 20%, rgba(212, 175, 55, 0.08), transparent 50%),
-    radial-gradient(circle at 86% 84%, rgba(6, 78, 59, 0.08), transparent 46%);
+  background-color: #fdfcf9;
   color: #0f2922;
 }
 
 .login-topbar {
-  position: fixed;
-  top: 18px;
-  left: 24px;
-  right: 24px;
+  position: absolute;
+  top: 20px;
+  left: 28px;
+  right: 28px;
   z-index: 20;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   pointer-events: none;
 }
 
@@ -39,7 +37,7 @@
   background: rgba(253, 252, 249, 0.92);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(6, 78, 59, 0.14);
-  box-shadow: 0 8px 24px -12px rgba(2, 44, 34, 0.16);
+  box-shadow: 0 8px 24px -12px rgba(2, 44, 34, 0.18);
   font-size: 12px;
   color: #2f4a41;
 }
@@ -50,26 +48,11 @@
   color: #064e3b;
 }
 
-.border-shell {
-  width: 100%;
-  max-width: 850px;
-  padding: 1.5px;
-  border-radius: 22px;
-  background: linear-gradient(
-    135deg,
-    rgba(246, 230, 180, 0.85),
-    rgba(180, 137, 38, 0.5) 45%,
-    rgba(6, 78, 59, 0.28)
-  );
-  box-shadow: 0 24px 56px -20px rgba(2, 44, 34, 0.16);
-}
-
 .auth-card {
   position: relative;
   width: 100%;
-  height: 515px;
+  min-height: 100dvh;
   background-color: #fdfcf9;
-  border-radius: 20.5px;
   overflow: hidden;
   isolation: isolate;
   color: #0f2922;
@@ -79,76 +62,77 @@
   display: none;
 }
 
-/* Tirai diagonal persis koreografi @code_and_craft.dev (skala 1.12x untuk kartu 850x515px) */
-.curved-shape,
-.curved-shape2 {
+/* 2 Tirai GPU-accelerated berskala viewport penuh */
+.auth-card .curved-shape {
   position: absolute;
-  pointer-events: none;
-  will-change: transform;
-}
-
-.curved-shape {
-  right: -11px;
-  top: -11px;
-  width: 986px;
-  height: 672px;
-  background: linear-gradient(135deg, #022c22 0%, #064e3b 58%, #065f46 100%);
-  border-bottom: 1.5px solid #f6e6b4;
+  right: 0;
+  bottom: -170vw;
+  width: 200vw;
+  height: calc(200dvh + 220vw);
+  background: linear-gradient(150deg, #022c22 0%, #054736 55%, #065f46 100%);
+  border-bottom: 2px solid #f6e6b4;
   transform-origin: bottom right;
-  transform: rotate(10deg) skewY(40deg);
-  transition: transform 0.9s cubic-bezier(0.77, 0, 0.175, 1) 0.2s;
-  z-index: 2;
+  transform: rotate(16deg) skewY(60deg);
+  will-change: transform;
+  transition: transform 0.82s cubic-bezier(0.77, 0, 0.175, 1) 0.24s;
+  pointer-events: none;
+  z-index: 1;
 }
 
 .auth-card.active .curved-shape {
   transform: rotate(0deg) skewY(0deg);
-  transition-delay: 0.1s;
+  transition: transform 0.78s cubic-bezier(0.77, 0, 0.175, 1) 0.06s;
 }
 
-.curved-shape2 {
-  left: 385px;
+.auth-card .curved-shape2 {
+  position: absolute;
+  left: 42%;
   top: 100%;
-  width: 1100px;
-  height: 1250px;
+  width: 200vw;
+  height: calc(280dvh + 380vw);
   background-color: #fdfcf9;
-  border-top: 1.5px solid transparent;
-  transform-origin: bottom left;
+  border-top: 2px solid transparent;
+  transform-origin: top left;
   transform: rotate(0deg) skewY(0deg);
+  will-change: transform;
   transition:
-    transform 0.9s cubic-bezier(0.77, 0, 0.175, 1) 0.1s,
-    border-color 0.3s ease;
-  z-index: 3;
+    transform 0.78s cubic-bezier(0.77, 0, 0.175, 1) 0.06s,
+    border-color 0.25s ease;
+  pointer-events: none;
+  z-index: 2;
 }
 
 .auth-card.active .curved-shape2 {
   border-top-color: #f6e6b4;
-  transform: rotate(-11deg) skewY(-45deg);
-  transition-delay: 0.28s;
-}
-
-.form-box,
-.info-content {
-  position: absolute;
-  top: 0;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  z-index: 5;
+  transform: rotate(-16deg) skewY(-60deg);
+  transition:
+    transform 0.82s cubic-bezier(0.77, 0, 0.175, 1) 0.24s,
+    border-color 0.25s ease 0.24s;
 }
 
 .form-box {
-  width: 50%;
+  position: absolute;
+  top: 0;
+  width: 48%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 92px 48px 116px;
+  z-index: 5;
+}
+
+.form-inner {
+  width: 100%;
+  max-width: 400px;
 }
 
 .form-box.login {
   left: 0;
-  padding: 0 54px 0 46px;
 }
 
 .form-box.register {
   right: 0;
-  padding: 0 46px 0 58px;
   pointer-events: none;
 }
 
@@ -160,38 +144,85 @@
   pointer-events: auto;
 }
 
-.form-box .anim {
+/* Keluar cepat (0s delay -> hilang dalam 0.2s sebelum tirai menyapu) */
+.form-box .anim,
+.info-content .anim {
   transition:
-    opacity 0.4s ease,
-    transform 0.55s cubic-bezier(0.77, 0, 0.175, 1);
+    opacity 0.2s ease 0s,
+    transform 0.26s ease 0s;
 }
 
+/* Masuk Dapur -> Owner: teks Form Kiri baru muncul di 0.88s tepat saat tirai hijau meninggalkan sisi kiri */
 .form-box.login .anim {
   opacity: 1;
   transform: translateX(0);
-  transition-delay: 0.35s;
+  transition:
+    opacity 0.38s ease 0.88s,
+    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.88s;
+}
+
+.form-box.login .craft-input-box.anim:nth-child(2) {
+  transition-delay: 0.92s;
+}
+
+.form-box.login .btn-submit-craft.anim {
+  transition-delay: 0.96s;
+}
+
+.form-box.login .form-inner > p.anim:last-child {
+  transition-delay: 0.98s;
 }
 
 .auth-card.active .form-box.login .anim {
   opacity: 0;
-  transform: translateX(-32px);
-  transition-delay: 0s;
+  transform: translateX(-28px);
+  transition:
+    opacity 0.2s ease 0s,
+    transform 0.26s ease 0s;
 }
 
+/* Masuk Owner -> Dapur: form kanan tetap opacity: 0 selama tirai hijau menutup kanan, lalu muncul di 0.78s */
 .form-box.register .anim {
   opacity: 0;
-  transform: translateX(32px);
-  transition-delay: 0s;
+  transform: translateX(28px);
+  transition:
+    opacity 0.2s ease 0s,
+    transform 0.26s ease 0s;
 }
 
 .auth-card.active .form-box.register .anim {
   opacity: 1;
   transform: translateX(0);
-  transition-delay: 0.35s;
+  transition:
+    opacity 0.38s ease 0.78s,
+    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.78s;
+}
+
+.auth-card.active .form-box.register .craft-input-box.anim:nth-child(2) {
+  transition-delay: 0.82s;
+}
+
+.auth-card.active .form-box.register .craft-input-box.anim:nth-child(3) {
+  transition-delay: 0.86s;
+}
+
+.auth-card.active .form-box.register .btn-submit-craft.anim {
+  transition-delay: 0.9s;
+}
+
+.auth-card.active .form-box.register .form-inner > p.anim:last-child {
+  transition-delay: 0.92s;
 }
 
 .info-content {
+  position: absolute;
+  top: 0;
   width: 44%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  z-index: 5;
   color: rgba(248, 247, 244, 0.94);
   pointer-events: none;
 }
@@ -200,44 +231,48 @@
   right: 0;
   text-align: right;
   align-items: flex-end;
-  padding: 0 38px 34px 96px;
+  padding: 92px 64px 116px 56px;
 }
 
 .info-content.register {
   left: 0;
   text-align: left;
   align-items: flex-start;
-  padding: 0 36px 68px 36px;
+  padding: 92px 56px 116px 64px;
 }
 
-.info-content .anim {
-  transition:
-    opacity 0.4s ease,
-    transform 0.55s cubic-bezier(0.77, 0, 0.175, 1);
-}
-
+/* Sambutan Owner masuk di 0.60s setelah tirai gading melipat turun */
 .info-content.login .anim {
   opacity: 1;
   transform: translateX(0);
-  transition-delay: 0.35s;
+  transition:
+    opacity 0.38s ease 0.6s,
+    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.6s;
 }
 
 .auth-card.active .info-content.login .anim {
   opacity: 0;
-  transform: translateX(32px);
-  transition-delay: 0s;
+  transform: translateX(28px);
+  transition:
+    opacity 0.2s ease 0s,
+    transform 0.26s ease 0s;
 }
 
+/* Sambutan Dapur masuk di 0.54s setelah sisi kiri penuh emerald */
 .info-content.register .anim {
   opacity: 0;
-  transform: translateX(-32px);
-  transition-delay: 0s;
+  transform: translateX(-28px);
+  transition:
+    opacity 0.2s ease 0s,
+    transform 0.26s ease 0s;
 }
 
 .auth-card.active .info-content.register .anim {
   opacity: 1;
   transform: translateX(0);
-  transition-delay: 0.35s;
+  transition:
+    opacity 0.38s ease 0.54s,
+    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.54s;
 }
 
 .craft-eyebrow {
@@ -246,7 +281,7 @@
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: #526861;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .info-content .craft-eyebrow,
@@ -256,20 +291,20 @@
 
 .form-title {
   font-family: var(--font-display);
-  font-size: 32px;
+  font-size: clamp(2rem, 2.8vw, 2.5rem);
   font-weight: 700;
   letter-spacing: -0.02em;
   color: #064e3b;
-  margin: 0 0 20px 0;
+  margin: 0 0 24px 0;
   line-height: 1.1;
 }
 
 .gold-heading {
   font-family: var(--font-display);
-  font-size: 38px;
+  font-size: clamp(2.4rem, 4vw, 3.6rem);
   font-weight: 700;
-  line-height: 1.12;
-  margin: 0 0 12px 0;
+  line-height: 1.1;
+  margin: 0 0 16px 0;
   background: linear-gradient(135deg, #fbf0ce 0%, #e1bd5c 52%, #b98e2c 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -284,8 +319,8 @@
 .craft-input-box {
   position: relative;
   width: 100%;
-  height: 48px;
-  margin-bottom: 16px;
+  height: 52px;
+  margin-bottom: 18px;
 }
 
 .craft-input-box input {
@@ -294,8 +329,8 @@
   background: transparent;
   border: none;
   border-bottom: 1.5px solid rgba(6, 78, 59, 0.26);
-  padding: 16px 28px 4px 0;
-  font-size: 14.5px;
+  padding: 18px 32px 4px 0;
+  font-size: 15px;
   font-weight: 500;
   color: #0f2922;
   outline: none;
@@ -333,7 +368,7 @@
 .craft-input-box .field-icon {
   position: absolute;
   right: 2px;
-  top: 52%;
+  top: 54%;
   transform: translateY(-50%);
   color: #526861;
   pointer-events: none;
@@ -341,15 +376,15 @@
 
 .btn-submit-craft {
   width: 100%;
-  height: 44px;
-  margin-top: 8px;
+  height: 48px;
+  margin-top: 10px;
   border-radius: 12px;
   background: linear-gradient(135deg, #022c22 0%, #064e3b 60%, #065f46 100%);
   color: #f6e6b4;
   border: 1px solid rgba(212, 175, 55, 0.55);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   cursor: pointer;
   transition:
     transform 0.2s ease,
@@ -377,11 +412,25 @@
   cursor: pointer;
 }
 
-@media (max-width: 760px) {
+.login-onboarding-floating {
+  position: absolute;
+  bottom: 20px;
+  left: 28px;
+  z-index: 20;
+  width: min(520px, 37vw);
+  background: rgba(253, 252, 249, 0.94);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  box-shadow: 0 12px 32px -12px rgba(2, 44, 34, 0.28);
+  color: #0f2922;
+}
+
+@media (max-width: 899px) {
   .login-stage {
-    justify-content: flex-start;
-    padding: 0 0 80px;
-    background: #fdfcf9;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding-bottom: 76px;
   }
 
   .login-topbar {
@@ -389,7 +438,6 @@
     top: auto;
     left: auto;
     right: auto;
-    width: 100%;
     padding: 10px 14px 8px;
     gap: 6px;
     background-color: #033528;
@@ -412,23 +460,14 @@
     font-size: 11px;
   }
 
-  .border-shell {
-    max-width: 100%;
-    padding: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-
   .auth-card {
-    height: auto;
     min-height: auto;
-    border-radius: 0;
+    flex: 1 1 auto;
     overflow: visible;
   }
 
-  .curved-shape,
-  .curved-shape2,
+  .auth-card .curved-shape,
+  .auth-card .curved-shape2,
   .info-content {
     display: none;
   }
@@ -450,7 +489,7 @@
     position: relative;
     width: 100%;
     height: auto;
-    padding: 18px 18px 12px;
+    padding: 18px 18px 10px;
   }
 
   .form-title {
@@ -476,16 +515,17 @@
     display: none;
   }
 
-  .login-onboarding-strip {
+  .login-onboarding-floating {
+    position: static;
     width: calc(100% - 32px);
-    margin: 8px 16px 0;
+    margin: 4px 16px 0;
     padding: 10px 12px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .curved-shape,
-  .curved-shape2,
+  .auth-card .curved-shape,
+  .auth-card .curved-shape2,
   .form-box .anim,
   .info-content .anim {
     transition-duration: 0ms !important;
