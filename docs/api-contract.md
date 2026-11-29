@@ -46,7 +46,17 @@ Urutan eksekusi setiap permintaan HTTP pada [app.ts](file:///home/denian/Project
 | `ERR_RBAC_001` | `403` | Peran `KITCHEN` dilarang mengakses resource finansial/admin |
 | `ERR_UPLOAD_001` | `413` | Berkas melebihi batas ukuran atau kuota folder unggahan penuh |
 | `ERR_UPLOAD_002` | `400` | Magic bytes bukan bitmap PNG/JPEG/WebP valid atau format SVG/HTML |
+| `ERR_DUPLICATE_001` | `409` | Pesanan identik dikirim beruntun dalam 30 detik tanpa `Idempotency-Key` |
 | `ERR_INTERNAL_001` | `500` | Kesalahan internal server tak terduga |
+
+---
+
+## 3.5 Arsitektur OOP Modular & Proteksi Race Condition
+
+Backend disusun berlapis per modul fitur dengan pendekatan **OOP (`Controller -> Service -> Repository`)** menggunakan Dependency Injection agar perubahan di satu fitur tidak mengganggu fitur lain:
+- `core/BaseController.ts` + `controllers/*.controller.ts` (HTTP adapter per modul).
+- `services/*.service.ts` + Repository SQLite (`OrderRepository`, `OrderService`, `FinanceRepository`, `FinanceService`, `AsyncKeyMutex`).
+- **4 Lapis Anti-Race-Condition**: (1) Header opsional `Idempotency-Key` + `X-Idempotent-Replay: true`, (2) `AsyncKeyMutex` FIFO per kunci, (3) Transaksi `BEGIN IMMEDIATE` + index unik SQLite (`idx_orders_idempotency`, `idx_finance_order_income`) serta fingerprint payload 30 detik (`ERR_DUPLICATE_001`), dan (4) Frontend `OrderApiService` (`apps/web/src/services/order.service.ts`) + deduplikasi sandbox 5 detik.
 
 ---
 

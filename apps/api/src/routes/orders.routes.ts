@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import type { DatabaseSync } from 'node:sqlite';
 import {
   OrderCreateSchema,
   OrderPatchSchema,
@@ -7,15 +6,13 @@ import {
   PullWaDummySchema,
   ScheduleDayPatchSchema,
 } from '@truefresh/shared';
-import { createOrdersController } from '../controllers/orders.controller.js';
+import type { OrdersController } from '../controllers/orders.controller.js';
 import { requireOwnerRole } from '../middleware/authRbac.js';
 import { uploadSingleExcel } from '../middleware/upload.js';
 import { validateBody } from '../middleware/validate.js';
-import type { TtlSingleflightCache } from '../services/cache.js';
 
-export function createOrdersRouter(db: DatabaseSync, cache: TtlSingleflightCache): Router {
+export function createOrdersRouter(ctrl: OrdersController): Router {
   const router = Router();
-  const ctrl = createOrdersController(db, cache);
 
   router.use(requireOwnerRole());
 

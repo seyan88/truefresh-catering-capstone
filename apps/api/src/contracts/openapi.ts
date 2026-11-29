@@ -75,6 +75,15 @@ const ERR_NOT_FOUND_SAMPLE = {
   },
 };
 
+const ERR_DUPLICATE_SAMPLE = {
+  success: false,
+  error: {
+    code: 'ERR_DUPLICATE_001',
+    message: 'Pesanan identik baru saja dibuat dalam 30 detik terakhir. Permintaan ganda dicegah.',
+    requestId: 'a1b2c3d4-0006-4000-8000-000000000006',
+  },
+};
+
 export function buildOpenApiSpec(publicOrigin: string): Record<string, unknown> {
   return {
     openapi: '3.1.0',
@@ -383,8 +392,19 @@ export function buildOpenApiSpec(publicOrigin: string): Record<string, unknown> 
         post: {
           tags: ['Orders & WA Parser'],
           'x-rbac': 'OWNER',
-          summary: 'Buat pesanan baru (manual / hasil copy-paste WA) & sinkron kas jika CONFIRMED',
+          summary: 'Buat pesanan baru (Idempotency-Key + Anti Race Condition & Fingerprint Dedup)',
+          description: 'Mendukung header opsional Idempotency-Key agar retry/double-click aman tanpa membuat pesanan ganda.',
           security: [{ RoleHeader: [] }, { RoleCookie: [] }],
+          parameters: [
+            {
+              name: 'Idempotency-Key',
+              in: 'header',
+              required: false,
+              description: 'Kunci unik opsional per aksi submit agar klik ganda mengembalikan order yang sama (HTTP 200 X-Idempotent-Replay).',
+              schema: { type: 'string' },
+              example: 'ord-req-20261129-001',
+            },
+          ],
           requestBody: {
             required: true,
             content: {
@@ -413,6 +433,10 @@ export function buildOpenApiSpec(publicOrigin: string): Record<string, unknown> 
               description: 'Pesanan berhasil disimpan.',
               content: { 'application/json': { example: { success: true, data: ORDER_SAMPLE } } },
             },
+            '200': {
+              description: 'Replay idempoten (header X-Idempotent-Replay: true) — pesanan tidak diduplikasi.',
+              content: { 'application/json': { example: { success: true, data: ORDER_SAMPLE } } },
+            },
             '400': {
               description: 'Validasi skema pesanan gagal.',
               content: { 'application/json': { example: ERR_VAL_SAMPLE } },
@@ -420,6 +444,10 @@ export function buildOpenApiSpec(publicOrigin: string): Record<string, unknown> 
             '403': {
               description: 'ERR_RBAC_001 jika diakses oleh KITCHEN.',
               content: { 'application/json': { example: ERR_RBAC_SAMPLE } },
+            },
+            '409': {
+              description: 'Pesanan identik dalam jendela 30 detik ditolak oleh anti-duplikat fingerprint lock.',
+              content: { 'application/json': { example: ERR_DUPLICATE_SAMPLE } },
             },
           },
         },
@@ -636,7 +664,7 @@ export function buildOpenApiSpec(publicOrigin: string): Record<string, unknown> 
         post: {
           tags: ['Orders & WA Parser'],
           'x-rbac': 'OWNER',
-          summary: 'Setujui pesanan ke CONFIRMED dan catat pemasukan kas otomatis dalam 1 transaksi',
+          summary: 'Setujui pesanan ke CONFIRMED & catat kas atomik (Mutex + UNIQUE constraint anti ganda)',
           security: [{ RoleHeader: [] }, { RoleCookie: [] }],
           parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' }, example: 'ord-karina' }],
           requestBody: {

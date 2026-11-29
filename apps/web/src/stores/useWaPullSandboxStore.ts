@@ -28,6 +28,23 @@ function recomputeTotal(items: OrderItemDTO[], ongkirIdr: number): number {
   return subtotal + ongkirIdr;
 }
 
+function computeSandboxFingerprint(
+  draft: Pick<OrderDTO, 'customerName' | 'phone' | 'deliveryDate' | 'deliverySlot' | 'ongkirIdr' | 'items'>,
+): string {
+  const itemSig = [...draft.items]
+    .map((it) => `${it.packageName}:${it.quantity}`)
+    .sort()
+    .join(',');
+  return [
+    draft.customerName.trim().toLowerCase(),
+    draft.phone.trim(),
+    draft.deliveryDate,
+    draft.deliverySlot,
+    String(draft.ongkirIdr),
+    itemSig,
+  ].join('|');
+}
+
 /**
  * Ephemeral WA Pull Sandbox Store.
  * Otomatis di-restore ke kondisi baseline kosong oleh RouteAutoRestoreGuard
@@ -47,7 +64,19 @@ export const useWaPullSandboxStore = create<WaPullSandboxState>((set) => ({
 
   addManualSandboxOrder: (draft) =>
     set((state) => {
-      const id = `wa-manual-${Date.now()}`;
+      // Cegah double-submit race condition di frontend dalam jeda 5 detik
+      const nowMs = Date.now();
+      const targetFp = computeSandboxFingerprint(draft);
+      const isRapidDuplicate = state.pulledOrders.some((existing) => {
+        const createdMs = Date.parse(existing.createdAt);
+        if (Number.isNaN(createdMs) || nowMs - createdMs > 5000) return false;
+        return computeSandboxFingerprint(existing) === targetFp;
+      });
+      if (isRapidDuplicate) {
+        return state;
+      }
+
+      const id = `wa-manual-${nowMs}`;
       const itemsWithIds: OrderItemDTO[] = draft.items.map((it, idx) => ({
         ...it,
         id: it.id || `${id}-item-${idx}`,

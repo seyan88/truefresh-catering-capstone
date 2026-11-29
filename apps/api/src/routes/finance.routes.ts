@@ -1,16 +1,12 @@
 import { Router } from 'express';
-import type { DatabaseSync } from 'node:sqlite';
 import { ExpenseCreateSchema } from '@truefresh/shared';
-import type { AppEnv } from '../config/env.js';
-import { createFinanceController } from '../controllers/finance.controller.js';
+import type { FinanceController } from '../controllers/finance.controller.js';
 import { requireOwnerRole } from '../middleware/authRbac.js';
 import { uploadSingleReceipt } from '../middleware/upload.js';
 import { validateBody } from '../middleware/validate.js';
-import type { TtlSingleflightCache } from '../services/cache.js';
 
-export function createFinanceRouter(db: DatabaseSync, env: AppEnv, cache: TtlSingleflightCache): Router {
+export function createFinanceRouter(ctrl: FinanceController): Router {
   const router = Router();
-  const ctrl = createFinanceController(db, env, cache);
 
   router.use(requireOwnerRole());
 

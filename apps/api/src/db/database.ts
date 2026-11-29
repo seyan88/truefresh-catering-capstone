@@ -143,4 +143,25 @@ export function migrateSchema(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_finance_date_type ON finance_entries(entry_date, entry_type);
     CREATE INDEX IF NOT EXISTS idx_reviews_page_status ON review_threads(page_slug, status, created_at DESC);
   `);
+
+  // Migrasi idempoten untuk DB lama (memastikan anti-duplikasi & race-condition constraint aktif)
+  const orderCols = db.prepare('PRAGMA table_info(orders)').all() as Array<{ name: string }>;
+  const colNames = new Set(orderCols.map((c) => c.name));
+  if (!colNames.has('idempotency_key')) {
+    db.exec('ALTER TABLE orders ADD COLUMN idempotency_key TEXT;');
+  }
+  if (!colNames.has('fingerprint')) {
+    db.exec('ALTER TABLE orders ADD COLUMN fingerprint TEXT;');
+  }
+
+  db.exec(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idempotency
+      ON orders(idempotency_key)
+      WHERE idempotency_key IS NOT NULL;
+    CREATE INDEX IF NOT EXISTS idx_orders_fingerprint
+      ON orders(fingerprint, created_at DESC);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_finance_order_income
+      ON finance_entries(order_id)
+      WHERE order_id IS NOT NULL AND entry_type = 'INCOME';
+  `);
 }

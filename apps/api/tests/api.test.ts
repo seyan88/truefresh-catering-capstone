@@ -349,3 +349,94 @@ describe('High-Concurrency >= 100 CCU Load Check', () => {
     }
   });
 });
+
+describe('Race-Condition & Anti-Duplicate Order Protection', () => {
+  it('replays identical order cleanly when 20 concurrent POST /api/v1/orders share one Idempotency-Key', async () => {
+    const beforeCount = (await request(built.app).get('/api/v1/orders')).body.data.length;
+    const idemKey = 'test-race-idem-key-001';
+    const payload = {
+      customerName: 'Uji Race Idempotent',
+      phone: '081900001122',
+      address: 'Jl. Raya Kerobokan No. 5, Badung',
+      deliveryDate: todayIsoWita(),
+      deliverySlot: 'PAGI',
+      ongkirIdr: 12000,
+      items: [{ packageName: 'Paket Keluarga', quantity: 2 }],
+    };
+
+    const results = await Promise.all(
+      Array.from({ length: 20 }, () =>
+        request(built.app).post('/api/v1/orders').set('Idempotency-Key', idemKey).send(payload),
+      ),
+    );
+
+    const createdCount = results.filter((r) => r.status === 201).length;
+    const replayCount = results.filter((r) => r.status === 200 && r.headers['x-idempotent-replay'] === 'true').length;
+    expect(createdCount).toBe(1);
+    expect(replayCount).toBe(19);
+
+    const uniqueOrderIds = new Set(results.map((r) => r.body.data.id));
+    expect(uniqueOrderIds.size).toBe(1);
+
+    const afterCount = (await request(built.app).get('/api/v1/orders')).body.data.length;
+    expect(afterCount).toBe(beforeCount + 1);
+  });
+
+  it('rejects concurrent duplicate orders without Idempotency-Key using 409 ERR_DUPLICATE_001', async () => {
+    const beforeCount = (await request(built.app).get('/api/v1/orders')).body.data.length;
+    const payload = {
+      customerName: 'Uji Race Fingerprint',
+      phone: '081900003344',
+      address: 'Jl. Sunset Road No. 99, Kuta',
+      deliveryDate: todayIsoWita(),
+      deliverySlot: 'SORE',
+      ongkirIdr: 15000,
+      items: [{ packageName: 'Nasi kotak', quantity: 4 }],
+    };
+
+    const results = await Promise.all(
+      Array.from({ length: 10 }, () => request(built.app).post('/api/v1/orders').send(payload)),
+    );
+
+    const created = results.filter((r) => r.status === 201);
+    const rejected = results.filter((r) => r.status === 409);
+    expect(created.length).toBe(1);
+    expect(rejected.length).toBe(9);
+    for (const r of rejected) {
+      expect(r.body.error.code).toBe('ERR_DUPLICATE_001');
+    }
+
+    const afterCount = (await request(built.app).get('/api/v1/orders')).body.data.length;
+    expect(afterCount).toBe(beforeCount + 1);
+  });
+
+  it('prevents duplicate finance_entries INCOME rows under 20 concurrent approve calls', async () => {
+    const createRes = await request(built.app)
+      .post('/api/v1/orders')
+      .send({
+        customerName: 'Uji Concurrent Approve',
+        phone: '081900005566',
+        address: 'Jl. Gatot Subroto Tengah No. 7, Denpasar',
+        deliveryDate: todayIsoWita(),
+        deliverySlot: 'SIANG',
+        ongkirIdr: 10000,
+        items: [{ packageName: 'Paket Super Hemat', quantity: 3 }],
+      });
+    expect(createRes.status).toBe(201);
+    const orderId = createRes.body.data.id as string;
+
+    const approvals = await Promise.all(
+      Array.from({ length: 20 }, () => request(built.app).post(`/api/v1/orders/${orderId}/approve`)),
+    );
+    for (const r of approvals) {
+      expect(r.status).toBe(200);
+      expect(r.body.data.status).toBe('CONFIRMED');
+    }
+
+    const finRes = await request(built.app).get('/api/v1/finance/summary');
+    const incomeRowsForOrder = (finRes.body.data.entries as Array<{ orderId: string | null; entryType: string }>).filter(
+      (e) => e.orderId === orderId && e.entryType === 'INCOME',
+    );
+    expect(incomeRowsForOrder.length).toBe(1);
+  });
+});

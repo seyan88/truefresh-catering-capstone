@@ -1,13 +1,10 @@
 import { Router } from 'express';
-import type { DatabaseSync } from 'node:sqlite';
 import { AuthLoginSimSchema, AuthSwitchRoleSchema } from '@truefresh/shared';
-import type { AppEnv } from '../config/env.js';
-import { createHealthAuthController } from '../controllers/healthAuth.controller.js';
+import type { HealthAuthController } from '../controllers/healthAuth.controller.js';
 import { validateBody } from '../middleware/validate.js';
 
-export function createHealthAuthRouter(db: DatabaseSync, env: AppEnv): Router {
+export function createHealthAuthRouter(ctrl: HealthAuthController): Router {
   const router = Router();
-  const ctrl = createHealthAuthController(db, env);
 
   router.get('/healthz', ctrl.getHealthz);
   router.get('/readyz', ctrl.getReadyz);
