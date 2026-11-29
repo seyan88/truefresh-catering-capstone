@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import vm from 'node:vm';
 import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -61,7 +62,7 @@ describe('Express v5 Middleware Controls, OpenAPI Contract & Health Probes', () 
     expect(rz.body.sqliteWal).toBe(true);
   });
 
-  it('serves OpenAPI 3.1.0 contract JSON and interactive Zero-CDN HTML docs', async () => {
+  it('serves OpenAPI 3.1.0 contract JSON with Request/Response JSON examples and interactive Zero-CDN HTML docs', async () => {
     const specRes = await request(built.app).get('/api/v1/openapi.json');
     expect(specRes.status).toBe(200);
     expect(specRes.body.openapi).toBe('3.1.0');
@@ -71,10 +72,38 @@ describe('Express v5 Middleware Controls, OpenAPI Contract & Health Probes', () 
     expect(specRes.body.components.securitySchemes.RoleCookie).toBeDefined();
     expect(specRes.body.components.securitySchemes.ReviewerPinCookie).toBeDefined();
 
+    // Every JSON endpoint under /api/v1/ must expose concrete 2xx response examples,
+    // and write endpoints must expose concrete requestBody examples
+    for (const [pathKey, ops] of Object.entries(specRes.body.paths as Record<string, Record<string, Record<string, unknown>>>)) {
+      if (pathKey === '/api/v1/docs' || pathKey === '/api/v1/openapi.json' || pathKey.startsWith('/uploads/')) {
+        continue;
+      }
+      for (const [method, op] of Object.entries(ops)) {
+        const responses = (op.responses ?? {}) as Record<string, { content?: Record<string, { example?: unknown }> }>;
+        const okEntry = Object.entries(responses).find(([code]) => code.startsWith('2'));
+        expect(okEntry, `Missing 2xx response for ${method.toUpperCase()} ${pathKey}`).toBeDefined();
+        expect(okEntry?.[1]?.content?.['application/json']?.example, `Missing response example on ${method.toUpperCase()} ${pathKey}`).toBeDefined();
+
+        if (method === 'post' || method === 'put' || method === 'patch') {
+          const reqBody = op.requestBody as { content?: Record<string, { example?: unknown }> } | undefined;
+          const hasReqExample = Boolean(
+            reqBody?.content?.['application/json']?.example ?? reqBody?.content?.['multipart/form-data']?.example,
+          );
+          expect(hasReqExample, `Missing requestBody example on ${method.toUpperCase()} ${pathKey}`).toBe(true);
+        }
+      }
+    }
+
     const docsRes = await request(built.app).get('/api/v1/docs');
     expect(docsRes.status).toBe(200);
     expect(docsRes.headers['content-type']).toContain('text/html');
     expect(docsRes.text).toContain('Express v5 API Contract');
+    expect(docsRes.text).toContain('Format Request');
+    expect(docsRes.text).toContain('Format Response');
+
+    const scriptMatch = docsRes.text.match(/<script>([\s\S]*?)<\/script>/);
+    expect(scriptMatch?.[1]).toBeTruthy();
+    expect(() => new vm.Script(scriptMatch![1])).not.toThrow();
   });
 
   it('validates both 70x50 and 100x75 thermal presets and rejects out-of-range offsets', async () => {
