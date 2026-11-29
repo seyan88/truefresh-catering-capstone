@@ -50,38 +50,63 @@ Urutan eksekusi setiap permintaan HTTP pada [app.ts](file:///home/denian/Project
 
 ---
 
-## 4. Daftar Endpoint API
+## 4. Daftar Endpoint API per Fitur (Urutan Method: GET -> POST -> PUT -> PATCH -> DELETE)
 
+### 4.1 Health & Auth
 | Method & Path | Middleware & Auth | Deskripsi | Pemilik Kontrak |
 |---|---|---|---|
 | `GET /healthz` | Public | Liveness probe (`express@5`) | FS |
 | `GET /readyz` | Public | Readiness probe SQLite WAL | FS |
 | `GET /api/v1/openapi.json` | Public | Dokumen OpenAPI 3.1.0 | FS |
-| `GET /api/v1/docs` | Public | Explorer kontrak API interaktif | FS |
+| `GET /api/v1/docs` | Public | Explorer kontrak API interaktif (Zero-CDN) | FS |
 | `GET /api/v1/auth/me` | `attachAuthContext` | Profil peran aktif sesi | FS |
 | `POST /api/v1/auth/login-sim` | `validateBody(AuthLoginSimSchema)` | Login simulasi Owner / Kitchen | FS |
 | `POST /api/v1/auth/switch-role` | `validateBody(AuthSwitchRoleSchema)` | Toggle cepat `OWNER` <-> `KITCHEN` | FS |
+
+### 4.2 Orders & WA Parser
+| Method & Path | Middleware & Auth | Deskripsi | Pemilik Kontrak |
+|---|---|---|---|
 | `GET /api/v1/orders` | `requireOwnerRole()` | Daftar pesanan + filter `status` & `date` | FS |
-| `POST /api/v1/orders/pull-wa-dummy` | `requireOwnerRole()`, `validateBody` | Tarik batch chat WA simulasi per tanggal | FS / AE |
-| `POST /api/v1/orders/parse-wa` | `requireOwnerRole()`, `validateBody` | Ekstrak format chat WA menjadi struktur order | AE -> FS |
-| `POST /api/v1/orders/import-excel-preview` | `requireOwnerRole()`, `uploadSingleExcel` | Pratinjau `.xlsx` + komentar sel | FS |
 | `POST /api/v1/orders` | `requireOwnerRole()`, `validateBody` | Tambah pesanan manual & sinkron kas jika `CONFIRMED` | FS |
-| `PATCH /api/v1/orders/:id` | `requireOwnerRole()`, `validateBody` | Perbarui pelanggan/paket/ongkir/catatan | FS |
-| `DELETE /api/v1/orders/:id` | `requireOwnerRole()` | Hapus pesanan | FS |
-| `PATCH /api/v1/orders/:id/schedule-day` | `requireOwnerRole()`, `validateBody` | Ubah porsi / `OFF` tanggal langganan | FS |
+| `POST /api/v1/orders/import-excel-preview` | `requireOwnerRole()`, `uploadSingleExcel` | Pratinjau `.xlsx` + komentar sel | FS |
+| `POST /api/v1/orders/parse-wa` | `requireOwnerRole()`, `validateBody` | Ekstrak format chat WA menjadi struktur order | AE -> FS |
+| `POST /api/v1/orders/pull-wa-dummy` | `requireOwnerRole()`, `validateBody` | Tarik batch chat WA simulasi per tanggal | FS / AE |
 | `POST /api/v1/orders/:id/approve` | `requireOwnerRole()` | Setujui ke `CONFIRMED` & catat `INCOME` atomik | FS |
+| `PATCH /api/v1/orders/:id` | `requireOwnerRole()`, `validateBody` | Perbarui pelanggan/paket/ongkir/catatan | FS |
+| `PATCH /api/v1/orders/:id/schedule-day` | `requireOwnerRole()`, `validateBody` | Ubah porsi / `OFF` tanggal langganan | FS |
+| `DELETE /api/v1/orders/:id` | `requireOwnerRole()` | Hapus pesanan | FS |
+
+### 4.3 Thermal Studio
+| Method & Path | Middleware & Auth | Deskripsi | Pemilik Kontrak |
+|---|---|---|---|
 | `GET /api/v1/thermal/labels` | `requireOwnerRole()` | Ambil stiker pesanan `CONFIRMED` & kalibrasi | FS |
 | `PUT /api/v1/thermal/calibration` | `requireOwnerRole()`, `validateBody` | Simpan offset X/Y & preset `70x50`/`100x75` | FS |
+
+### 4.4 Kitchen Prep (Zero-Finance)
+| Method & Path | Middleware & Auth | Deskripsi | Pemilik Kontrak |
+|---|---|---|---|
 | `GET /api/v1/kitchen/prep` | `requireRole(['OWNER', 'KITCHEN'])` | Rekap porsi masak Zero-Finance (TTL Cache 5s) | FS |
+
+### 4.5 Finance & OCR
+| Method & Path | Middleware & Auth | Deskripsi | Pemilik Kontrak |
+|---|---|---|---|
 | `GET /api/v1/finance/summary` | `requireOwnerRole()` | Ringkasan arus kas & master bahan | FS |
 | `GET /api/v1/ingredients/autocomplete` | `requireOwnerRole()` | Autocomplete nama & harga bahan terakhir | FS |
-| `POST /api/v1/finance/ocr-simulate` | `requireOwnerRole()`, `uploadSingleReceipt` | Simulasi OCR nota + WebP <=400KB @1600px | AE -> FS |
 | `POST /api/v1/finance/expenses` | `requireOwnerRole()`, `validateBody` | Catat pengeluaran belanja & update harga bahan | FS |
+| `POST /api/v1/finance/ocr-simulate` | `requireOwnerRole()`, `uploadSingleReceipt` | Simulasi OCR nota + WebP <=400KB @1600px | AE -> FS |
+
+### 4.6 Analytics DS
+| Method & Path | Middleware & Auth | Deskripsi | Pemilik Kontrak |
+|---|---|---|---|
 | `GET /api/v1/analytics/overview` | `requireOwnerRole()` | Margin paket, pelanggan loyal, harga bahan (TTL 10s) | DS <-> FS |
+
+### 4.7 Team Review Hub
+| Method & Path | Middleware & Auth | Deskripsi | Pemilik Kontrak |
+|---|---|---|---|
 | `GET /api/v1/review-auth/session` | Public | Status unlock cookie PIN reviewer | FS |
-| `POST /api/v1/review-auth/verify-pin` | `validateBody(VerifyPinSchema)` | Verifikasi PIN (lockout 5x/menit) | FS |
 | `GET /api/v1/reviews` | Public | Daftar tiket revisi UI/UX tim | FS |
 | `GET /api/v1/reviews/summary` | Public | Ringkasan jumlah tiket per status/halaman | FS |
+| `GET /uploads/:bucket/:filename` | Public | Unduh aman gambar WebP tersanitasi | FS |
+| `POST /api/v1/review-auth/verify-pin` | `validateBody(VerifyPinSchema)` | Verifikasi PIN (lockout 5x/menit) | FS |
 | `POST /api/v1/reviews` | `requireReviewerSession()`, `uploadReviewImages` | Kirim revisi + maks 2 screenshot WebP <=150KB | FS |
 | `PATCH /api/v1/reviews/:id/status` | `requireReviewerSession()`, `validateBody` | Update status `BARU`/`DIPROSES`/`SELESAI` | FS |
-| `GET /uploads/:bucket/:filename` | Public | Unduh aman gambar WebP tersanitasi | FS |

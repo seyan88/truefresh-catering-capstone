@@ -1265,13 +1265,36 @@ export function renderApiDocsHtml(): string {
     .meta-strip { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:16px; }
     .meta-box { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; font-size:12px; }
     .meta-box strong { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-bottom:4px; }
-    .controls { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin:14px 0; }
+    .controls { display:flex; flex-direction:column; gap:10px; margin:14px 0 18px; }
+    .controls-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
     .search { flex:1 1 260px; max-width:360px; padding:8px 12px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); font-size:13px; }
     .toolbar { display:flex; flex-wrap:wrap; gap:6px; }
     .pill { border:1px solid var(--line); background:var(--card); color:var(--ink); padding:6px 12px; border-radius:999px; font-size:12px; font-weight:700; cursor:pointer; }
     .pill.active { background:var(--green); color:#fff; border-color:var(--green); }
-    .ep { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:16px; }
-    .ep-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+    .method-filters { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+    .m-pill { border:1px solid var(--line); background:var(--card); color:var(--ink); padding:5px 11px; border-radius:8px; font-family:monospace; font-size:11px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
+    .m-pill.active[data-method-filter="SEMUA"] { background:#161c26; color:#fff; border-color:#161c26; }
+    .m-pill.active[data-method-filter="GET"] { background:#0f766e; color:#fff; border-color:#0f766e; }
+    .m-pill.active[data-method-filter="POST"] { background:#1d4ed8; color:#fff; border-color:#1d4ed8; }
+    .m-pill.active[data-method-filter="PUT"] { background:#7c3aed; color:#fff; border-color:#7c3aed; }
+    .m-pill.active[data-method-filter="PATCH"] { background:#b45309; color:#fff; border-color:#b45309; }
+    .m-pill.active[data-method-filter="DELETE"] { background:#b91c1c; color:#fff; border-color:#b91c1c; }
+    .mode-btn { border:1px solid var(--green); background:#edf7f2; color:var(--green); padding:6px 12px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer; }
+    .mode-btn.active { background:var(--green); color:#fff; }
+    .feature-group { background:rgba(255,253,248,0.72); border:1px solid var(--line); border-radius:18px; padding:16px; margin-bottom:22px; }
+    .feature-head { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:10px; border-bottom:2px solid var(--line); padding-bottom:12px; margin-bottom:12px; }
+    .feature-title { margin:0; font-size:18px; font-weight:800; color:var(--ink); }
+    .feature-desc { margin:2px 0 0; font-size:12px; color:var(--muted); }
+    .feature-badges { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+    .m-chip { font-family:monospace; font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px; color:#fff; }
+    .f-count { font-size:11px; font-weight:800; padding:2px 10px; border-radius:999px; background:var(--panel); border:1px solid var(--line); color:var(--ink); }
+    .method-subhead { display:flex; align-items:center; gap:8px; margin:14px 0 8px; font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+    .method-subhead::after { content:""; flex:1; height:1px; background:var(--line); }
+    .ep { background:var(--card); border:1px solid var(--line); border-left-width:5px; border-radius:14px; padding:14px 16px; margin-bottom:12px; }
+    .ep-GET { border-left-color:#0f766e; } .ep-POST { border-left-color:#1d4ed8; } .ep-PUT { border-left-color:#7c3aed; } .ep-PATCH { border-left-color:#b45309; } .ep-DELETE { border-left-color:#b91c1c; }
+    .ep-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px; cursor:pointer; user-select:none; }
+    .chev { font-family:monospace; font-size:12px; font-weight:800; color:var(--muted); margin-left:4px; }
+    .ep.collapsed .ep-body { display:none; }
     .method { font-family:monospace; font-size:11px; font-weight:800; padding:4px 9px; border-radius:6px; color:#fff; min-width:58px; text-align:center; }
     .GET { background:#0f766e; } .POST { background:#1d4ed8; } .PATCH { background:#b45309; } .PUT { background:#7c3aed; } .DELETE { background:#b91c1c; }
     .path { font-family:monospace; font-size:14px; font-weight:800; color:var(--ink); }
@@ -1306,7 +1329,7 @@ export function renderApiDocsHtml(): string {
     <div class="wrap">
       <h1>True Fresh Catering Bali — Express v5 API Contract</h1>
       <p class="sub">
-        OpenAPI 3.1.0 Explorer (Zero-CDN) dengan Format Request &amp; Response JSON Lengkap
+        OpenAPI 3.1.0 Explorer (Zero-CDN) · Dikelompokkan per Fitur &amp; Diurutkan GET → POST → PUT → PATCH → DELETE
         <a class="raw" href="/api/v1/openapi.json" target="_blank">Unduh /api/v1/openapi.json</a>
       </p>
     </div>
@@ -1328,8 +1351,14 @@ export function renderApiDocsHtml(): string {
     </section>
 
     <div class="controls">
-      <input id="search" class="search" type="search" placeholder="Cari path, method, atau deskripsi..." />
-      <div id="filters" class="toolbar"></div>
+      <div class="controls-row">
+        <input id="search" class="search" type="search" placeholder="Cari path, method, fitur, atau deskripsi..." />
+        <div id="filters" class="toolbar"></div>
+      </div>
+      <div class="controls-row">
+        <div id="method-filters" class="method-filters"></div>
+        <button id="toggle-compact" type="button" class="mode-btn">Mode Ringkas</button>
+      </div>
     </div>
     <div id="list">Memuat kontrak OpenAPI...</div>
   </main>
@@ -1339,8 +1368,25 @@ export function renderApiDocsHtml(): string {
       var res = await fetch('/api/v1/openapi.json');
       var spec = await res.json();
       var filtersEl = document.getElementById('filters');
+      var methodFiltersEl = document.getElementById('method-filters');
+      var toggleCompactBtn = document.getElementById('toggle-compact');
       var listEl = document.getElementById('list');
       var searchEl = document.getElementById('search');
+
+      var METHOD_ORDER = { GET: 1, POST: 2, PUT: 3, PATCH: 4, DELETE: 5 };
+      var METHOD_LABELS = {
+        GET: 'GET — Baca Data',
+        POST: 'POST — Buat / Eksekusi Aksi',
+        PUT: 'PUT — Simpan / Ganti Konfigurasi',
+        PATCH: 'PATCH — Ubah Sebagian Field',
+        DELETE: 'DELETE — Hapus Data'
+      };
+      var ALL_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
+
+      var tagMeta = {};
+      (spec.tags || []).forEach(function (t) {
+        tagMeta[t.name] = t.description || '';
+      });
 
       var entries = [];
       var paths = spec.paths || {};
@@ -1352,13 +1398,18 @@ export function renderApiDocsHtml(): string {
       });
 
       var tagSet = ['SEMUA'];
+      (spec.tags || []).forEach(function (t) {
+        if (tagSet.indexOf(t.name) === -1) tagSet.push(t.name);
+      });
       entries.forEach(function (e) {
         var t = (e.op.tags && e.op.tags[0]) || 'Umum';
         if (tagSet.indexOf(t) === -1) tagSet.push(t);
       });
 
       var activeTag = 'SEMUA';
+      var activeMethod = 'SEMUA';
       var activeQuery = '';
+      var isCompactMode = false;
 
       function esc(str) {
         return String(str)
@@ -1500,110 +1551,215 @@ export function renderApiDocsHtml(): string {
         });
       }
 
+      function buildCard(entry, globalIdx) {
+        var card = document.createElement('section');
+        card.className = 'ep ep-' + entry.method + (isCompactMode ? ' collapsed' : '');
+        card.setAttribute('data-testid', 'api-card-' + globalIdx);
+        card.setAttribute('data-method', entry.method);
+
+        var rbac = entry.op['x-rbac'] || 'PUBLIC';
+        var rbacCls = rbac === 'OWNER' ? 'rbac-OWNER' : rbac === 'OWNER | KITCHEN' ? 'rbac-KITCHEN' : rbac === 'TEAM_PIN' ? 'rbac-PIN' : 'rbac-PUBLIC';
+        var tag = (entry.op.tags && entry.op.tags[0]) || 'Umum';
+        var paramsHtml = (entry.op.parameters || []).map(function (p) {
+          return '<span class="param-chip">' + esc(p.in) + ': <b>' + esc(p.name) + '</b> = ' + esc(p.example || '-') + '</span>';
+        }).join('');
+
+        var reqInfo = getRequestInfo(entry);
+        var respList = getResponsesList(entry);
+        var activeRespIdx = 0;
+        var curlCmd = buildCurl(entry, reqInfo);
+
+        card.innerHTML = ''
+          + '<div class="ep-head">'
+          +   '<span class="method ' + esc(entry.method) + '">' + esc(entry.method) + '</span>'
+          +   '<span class="path">' + esc(entry.path) + '</span>'
+          +   '<span class="rbac ' + rbacCls + '">RBAC: ' + esc(rbac) + '</span>'
+          +   '<span class="tag">' + esc(tag) + '</span>'
+          +   '<span class="chev" data-chevron>' + (isCompactMode ? '[+]' : '[-]') + '</span>'
+          + '</div>'
+          + '<p class="desc">' + esc(entry.op.summary || '') + (entry.op.description ? ' — ' + esc(entry.op.description) : '') + '</p>'
+          + '<div class="ep-body">'
+          +   (paramsHtml ? '<div class="params">' + paramsHtml + '</div>' : '')
+          +   '<div class="io-grid">'
+          +     '<div class="io-card">'
+          +       '<div class="io-bar">'
+          +         '<span class="io-title">Format Request</span>'
+          +         '<span class="ctype">' + esc(reqInfo.label) + '</span>'
+          +         '<button type="button" class="copy-btn" data-copy-req>Salin JSON</button>'
+          +       '</div>'
+          +       '<pre class="json" data-req-pre>' + highlightJson(reqInfo.json) + '</pre>'
+          +     '</div>'
+          +     '<div class="io-card">'
+          +       '<div class="io-bar">'
+          +         '<span class="io-title">Format Response</span>'
+          +         '<div class="tabs" data-resp-tabs></div>'
+          +         '<button type="button" class="copy-btn" data-copy-resp>Salin JSON</button>'
+          +       '</div>'
+          +       '<pre class="json" data-resp-pre></pre>'
+          +     '</div>'
+          +   '</div>'
+          +   '<div class="curl-box">'
+          +     '<code>' + esc(curlCmd) + '</code>'
+          +     '<button type="button" class="copy-btn" data-copy-curl>Salin cURL</button>'
+          +   '</div>'
+          + '</div>';
+
+        var chevEl = card.querySelector('[data-chevron]');
+        card.querySelector('.ep-head').onclick = function () {
+          var nextCollapsed = !card.classList.contains('collapsed');
+          if (nextCollapsed) card.classList.add('collapsed');
+          else card.classList.remove('collapsed');
+          chevEl.textContent = nextCollapsed ? '[+]' : '[-]';
+        };
+
+        var tabsWrap = card.querySelector('[data-resp-tabs]');
+        var respPre = card.querySelector('[data-resp-pre]');
+
+        function renderActiveResp() {
+          var cur = respList[activeRespIdx] || { code: '200', example: {} };
+          respPre.innerHTML = highlightJson(cur.example);
+          tabsWrap.innerHTML = '';
+          respList.forEach(function (r, rIdx) {
+            var tb = document.createElement('button');
+            tb.type = 'button';
+            var isOk = String(r.code).indexOf('2') === 0;
+            tb.className = 'tab ' + (isOk ? 'ok' : 'err') + (rIdx === activeRespIdx ? ' active' : '');
+            tb.textContent = r.code;
+            tb.title = r.desc;
+            tb.onclick = function () { activeRespIdx = rIdx; renderActiveResp(); };
+            tabsWrap.appendChild(tb);
+          });
+        }
+        renderActiveResp();
+
+        card.querySelector('[data-copy-req]').onclick = function () {
+          copyText(this, JSON.stringify(reqInfo.json, null, 2));
+        };
+        card.querySelector('[data-copy-resp]').onclick = function () {
+          var cur = respList[activeRespIdx] || { example: {} };
+          copyText(this, JSON.stringify(cur.example, null, 2));
+        };
+        card.querySelector('[data-copy-curl]').onclick = function () {
+          copyText(this, curlCmd);
+        };
+
+        return card;
+      }
+
+      function matchesQuery(e, q) {
+        if (!q) return true;
+        var hay = (e.method + ' ' + e.path + ' ' + (e.op.summary || '') + ' ' + (e.op.description || '')).toLowerCase();
+        return hay.indexOf(q) !== -1;
+      }
+
       function render() {
+        var q = activeQuery.trim().toLowerCase();
+
         filtersEl.innerHTML = '';
         tagSet.forEach(function (t) {
           var btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'pill' + (activeTag === t ? ' active' : '');
-          btn.textContent = t;
+          btn.textContent = t === 'SEMUA' ? 'Semua Fitur' : t;
           btn.onclick = function () { activeTag = t; render(); };
           filtersEl.appendChild(btn);
         });
 
-        var q = activeQuery.trim().toLowerCase();
-        var visible = entries.filter(function (e) {
+        var tagScoped = entries.filter(function (e) {
           var tagMatch = activeTag === 'SEMUA' || ((e.op.tags && e.op.tags[0]) === activeTag);
-          if (!tagMatch) return false;
-          if (!q) return true;
-          var hay = (e.method + ' ' + e.path + ' ' + (e.op.summary || '') + ' ' + (e.op.description || '')).toLowerCase();
-          return hay.indexOf(q) !== -1;
+          return tagMatch && matchesQuery(e, q);
         });
+
+        methodFiltersEl.innerHTML = '';
+        ['SEMUA'].concat(ALL_METHODS).forEach(function (m) {
+          var cnt = m === 'SEMUA'
+            ? tagScoped.length
+            : tagScoped.filter(function (e) { return e.method === m; }).length;
+          var mb = document.createElement('button');
+          mb.type = 'button';
+          mb.setAttribute('data-method-filter', m);
+          mb.className = 'm-pill' + (activeMethod === m ? ' active' : '');
+          mb.textContent = (m === 'SEMUA' ? 'Semua Method' : m) + ' (' + cnt + ')';
+          mb.onclick = function () { activeMethod = m; render(); };
+          methodFiltersEl.appendChild(mb);
+        });
+
+        toggleCompactBtn.textContent = isCompactMode ? 'Buka Semua JSON' : 'Mode Ringkas';
+        if (isCompactMode) toggleCompactBtn.classList.add('active');
+        else toggleCompactBtn.classList.remove('active');
 
         listEl.innerHTML = '';
-        visible.forEach(function (entry, idx) {
-          var card = document.createElement('section');
-          card.className = 'ep';
-          card.setAttribute('data-testid', 'api-card-' + idx);
+        var globalIdx = 0;
+        var orderedTags = tagSet.filter(function (t) {
+          return t !== 'SEMUA' && (activeTag === 'SEMUA' || t === activeTag);
+        });
 
-          var rbac = entry.op['x-rbac'] || 'PUBLIC';
-          var rbacCls = rbac === 'OWNER' ? 'rbac-OWNER' : rbac === 'OWNER | KITCHEN' ? 'rbac-KITCHEN' : rbac === 'TEAM_PIN' ? 'rbac-PIN' : 'rbac-PUBLIC';
-          var tag = (entry.op.tags && entry.op.tags[0]) || 'Umum';
-          var paramsHtml = (entry.op.parameters || []).map(function (p) {
-            return '<span class="param-chip">' + esc(p.in) + ': <b>' + esc(p.name) + '</b> = ' + esc(p.example || '-') + '</span>';
+        orderedTags.forEach(function (featureTag, fIdx) {
+          var groupEntries = tagScoped.filter(function (e) {
+            var t = (e.op.tags && e.op.tags[0]) || 'Umum';
+            var methodOk = activeMethod === 'SEMUA' || e.method === activeMethod;
+            return t === featureTag && methodOk;
+          });
+          if (groupEntries.length === 0) return;
+
+          groupEntries.sort(function (a, b) {
+            var ma = METHOD_ORDER[a.method] || 99;
+            var mb = METHOD_ORDER[b.method] || 99;
+            if (ma !== mb) return ma - mb;
+            return a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
+          });
+
+          var groupSection = document.createElement('section');
+          groupSection.className = 'feature-group';
+          groupSection.setAttribute('data-testid', 'feature-group-' + fIdx);
+
+          var countsHtml = ALL_METHODS.map(function (m) {
+            var c = groupEntries.filter(function (e) { return e.method === m; }).length;
+            if (c === 0) return '';
+            return '<span class="m-chip ' + m + '">' + c + ' ' + m + '</span>';
           }).join('');
 
-          var reqInfo = getRequestInfo(entry);
-          var respList = getResponsesList(entry);
-          var activeRespIdx = 0;
-          var curlCmd = buildCurl(entry, reqInfo);
-
-          card.innerHTML = ''
-            + '<div class="ep-head">'
-            +   '<span class="method ' + esc(entry.method) + '">' + esc(entry.method) + '</span>'
-            +   '<span class="path">' + esc(entry.path) + '</span>'
-            +   '<span class="rbac ' + rbacCls + '">RBAC: ' + esc(rbac) + '</span>'
-            +   '<span class="tag">' + esc(tag) + '</span>'
+          var headDiv = document.createElement('div');
+          headDiv.className = 'feature-head';
+          headDiv.innerHTML = ''
+            + '<div>'
+            +   '<h2 class="feature-title">' + (fIdx + 1) + '. ' + esc(featureTag) + '</h2>'
+            +   (tagMeta[featureTag] ? '<p class="feature-desc">' + esc(tagMeta[featureTag]) + '</p>' : '')
             + '</div>'
-            + '<p class="desc">' + esc(entry.op.summary || '') + (entry.op.description ? ' — ' + esc(entry.op.description) : '') + '</p>'
-            + (paramsHtml ? '<div class="params">' + paramsHtml + '</div>' : '')
-            + '<div class="io-grid">'
-            +   '<div class="io-card">'
-            +     '<div class="io-bar">'
-            +       '<span class="io-title">Format Request</span>'
-            +       '<span class="ctype">' + esc(reqInfo.label) + '</span>'
-            +       '<button type="button" class="copy-btn" data-copy-req>Salin JSON</button>'
-            +     '</div>'
-            +     '<pre class="json" data-req-pre>' + highlightJson(reqInfo.json) + '</pre>'
-            +   '</div>'
-            +   '<div class="io-card">'
-            +     '<div class="io-bar">'
-            +       '<span class="io-title">Format Response</span>'
-            +       '<div class="tabs" data-resp-tabs></div>'
-            +       '<button type="button" class="copy-btn" data-copy-resp>Salin JSON</button>'
-            +     '</div>'
-            +     '<pre class="json" data-resp-pre></pre>'
-            +   '</div>'
-            + '</div>'
-            + '<div class="curl-box">'
-            +   '<code>' + esc(curlCmd) + '</code>'
-            +   '<button type="button" class="copy-btn" data-copy-curl>Salin cURL</button>'
+            + '<div class="feature-badges">'
+            +   countsHtml
+            +   '<span class="f-count">' + groupEntries.length + ' Endpoint</span>'
             + '</div>';
+          groupSection.appendChild(headDiv);
 
-          var tabsWrap = card.querySelector('[data-resp-tabs]');
-          var respPre = card.querySelector('[data-resp-pre]');
+          var lastMethod = '';
+          groupEntries.forEach(function (entry) {
+            if (entry.method !== lastMethod) {
+              lastMethod = entry.method;
+              var sub = document.createElement('div');
+              sub.className = 'method-subhead';
+              sub.textContent = METHOD_LABELS[entry.method] || entry.method;
+              groupSection.appendChild(sub);
+            }
+            groupSection.appendChild(buildCard(entry, globalIdx));
+            globalIdx += 1;
+          });
 
-          function renderActiveResp() {
-            var cur = respList[activeRespIdx] || { code: '200', example: {} };
-            respPre.innerHTML = highlightJson(cur.example);
-            tabsWrap.innerHTML = '';
-            respList.forEach(function (r, rIdx) {
-              var tb = document.createElement('button');
-              tb.type = 'button';
-              var isOk = String(r.code).indexOf('2') === 0;
-              tb.className = 'tab ' + (isOk ? 'ok' : 'err') + (rIdx === activeRespIdx ? ' active' : '');
-              tb.textContent = r.code;
-              tb.title = r.desc;
-              tb.onclick = function () { activeRespIdx = rIdx; renderActiveResp(); };
-              tabsWrap.appendChild(tb);
-            });
-          }
-          renderActiveResp();
-
-          card.querySelector('[data-copy-req]').onclick = function () {
-            copyText(this, JSON.stringify(reqInfo.json, null, 2));
-          };
-          card.querySelector('[data-copy-resp]').onclick = function () {
-            var cur = respList[activeRespIdx] || { example: {} };
-            copyText(this, JSON.stringify(cur.example, null, 2));
-          };
-          card.querySelector('[data-copy-curl]').onclick = function () {
-            copyText(this, curlCmd);
-          };
-
-          listEl.appendChild(card);
+          listEl.appendChild(groupSection);
         });
+
+        if (globalIdx === 0) {
+          var empty = document.createElement('div');
+          empty.className = 'meta-box';
+          empty.textContent = 'Tidak ada endpoint yang cocok dengan filter aktif.';
+          listEl.appendChild(empty);
+        }
       }
+
+      toggleCompactBtn.onclick = function () {
+        isCompactMode = !isCompactMode;
+        render();
+      };
 
       searchEl.addEventListener('input', function () {
         activeQuery = searchEl.value;

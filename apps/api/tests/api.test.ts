@@ -100,6 +100,10 @@ describe('Express v5 Middleware Controls, OpenAPI Contract & Health Probes', () 
     expect(docsRes.text).toContain('Express v5 API Contract');
     expect(docsRes.text).toContain('Format Request');
     expect(docsRes.text).toContain('Format Response');
+    expect(docsRes.text).toContain('feature-group');
+    expect(docsRes.text).toContain('METHOD_ORDER');
+    expect(docsRes.text).toContain('data-method-filter');
+    expect(docsRes.text).toContain('Mode Ringkas');
 
     const scriptMatch = docsRes.text.match(/<script>([\s\S]*?)<\/script>/);
     expect(scriptMatch?.[1]).toBeTruthy();
