@@ -59,21 +59,26 @@ html:has(.login-stage) {
 }
 
 .emerald-gold-edge,
-.emerald-curtain {
+.emerald-curtain,
+.ivory-gold-edge,
+.ivory-curtain {
   position: absolute;
   inset: 0;
   pointer-events: none;
   transition: clip-path 0.85s cubic-bezier(0.77, 0, 0.175, 1);
 }
 
+/* Tirai 1: Emerald memenuhi layar lebih dulu saat masuk Dapur, lalu menyusut ke kanan saat kembali ke Owner */
 .emerald-gold-edge {
   z-index: 1;
   background: linear-gradient(155deg, #f6e6b4 0%, #d4af37 50%, #f6e6b4 100%);
   clip-path: polygon(calc(44% - 2.5px) 0%, 100% 0%, 100% 100%, calc(58% - 2.5px) 100%);
+  transition-delay: 0.24s;
 }
 
 .auth-card.active .emerald-gold-edge {
-  clip-path: polygon(0% 0%, calc(56% + 2.5px) 0%, calc(42% + 2.5px) 100%, 0% 100%);
+  clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
+  transition-delay: 0.08s;
 }
 
 .emerald-curtain {
@@ -84,10 +89,37 @@ html:has(.login-stage) {
     radial-gradient(circle at 20% 82%, rgba(212, 175, 55, 0.12), transparent 44%),
     linear-gradient(135deg, #022c22 0%, #064e3b 58%, #065f46 100%);
   clip-path: polygon(44% 0%, 100% 0%, 100% 100%, 58% 100%);
+  transition-delay: 0.24s;
 }
 
 .auth-card.active .emerald-curtain {
-  clip-path: polygon(0% 0%, 56% 0%, 42% 100%, 0% 100%);
+  clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
+  transition-delay: 0.08s;
+}
+
+/* Tirai 2: Ivory menyapu naik diagonal di kanan setelah emerald penuh (mode Dapur), lalu melipat turun duluan saat kembali ke Owner */
+.ivory-gold-edge {
+  z-index: 3;
+  background: linear-gradient(155deg, #f6e6b4 0%, #d4af37 50%, #f6e6b4 100%);
+  clip-path: polygon(100% 100%, 100% 100%, 100% 100%, calc(42% - 2.5px) 100%);
+  transition-delay: 0.08s;
+}
+
+.auth-card.active .ivory-gold-edge {
+  clip-path: polygon(calc(56% - 2.5px) 0%, 100% 0%, 100% 100%, calc(42% - 2.5px) 100%);
+  transition-delay: 0.28s;
+}
+
+.ivory-curtain {
+  z-index: 4;
+  background-color: #fdfcf9;
+  clip-path: polygon(100% 100%, 100% 100%, 100% 100%, 42% 100%);
+  transition-delay: 0.08s;
+}
+
+.auth-card.active .ivory-curtain {
+  clip-path: polygon(56% 0%, 100% 0%, 100% 100%, 42% 100%);
+  transition-delay: 0.28s;
 }
 
 .mobile-hero-banner {
@@ -103,7 +135,7 @@ html:has(.login-stage) {
   align-items: center;
   justify-content: center;
   padding: 92px 48px 116px;
-  z-index: 4;
+  z-index: 5;
 }
 
 .form-inner {
@@ -137,7 +169,7 @@ html:has(.login-stage) {
 .form-box.login .anim {
   transform: translateX(0);
   opacity: 1;
-  transition-delay: 0.3s;
+  transition-delay: 0.48s;
 }
 
 .auth-card.active .form-box.login .anim {
@@ -155,7 +187,7 @@ html:has(.login-stage) {
 .auth-card.active .form-box.register .anim {
   transform: translateX(0);
   opacity: 1;
-  transition-delay: 0.34s;
+  transition-delay: 0.48s;
 }
 
 .info-content {
@@ -166,7 +198,7 @@ html:has(.login-stage) {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  z-index: 4;
+  z-index: 5;
   color: rgba(248, 247, 244, 0.94);
   pointer-events: none;
 }
@@ -194,7 +226,7 @@ html:has(.login-stage) {
 .info-content.login .anim {
   transform: translateX(0);
   opacity: 1;
-  transition-delay: 0.3s;
+  transition-delay: 0.48s;
 }
 
 .auth-card.active .info-content.login .anim {
@@ -212,7 +244,7 @@ html:has(.login-stage) {
 .auth-card.active .info-content.register .anim {
   transform: translateX(0);
   opacity: 1;
-  transition-delay: 0.34s;
+  transition-delay: 0.48s;
 }
 
 .craft-eyebrow {
@@ -408,6 +440,8 @@ html:has(.login-stage) {
 
   .emerald-gold-edge,
   .emerald-curtain,
+  .ivory-gold-edge,
+  .ivory-curtain,
   .info-content {
     display: none;
   }
@@ -466,6 +500,8 @@ html:has(.login-stage) {
 @media (prefers-reduced-motion: reduce) {
   .emerald-gold-edge,
   .emerald-curtain,
+  .ivory-gold-edge,
+  .ivory-curtain,
   .form-box .anim,
   .info-content .anim {
     transition-duration: 0ms !important;
