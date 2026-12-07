@@ -18,3 +18,8 @@ build/
 data/
 uploads/
 qa-screenshots/
+# Python virtual environment
+.venv/
+**/.venv/
+__pycache__/
+*.pyc
