@@ -18,3 +18,11 @@ build/
 data/
 uploads/
 qa-screenshots/
+
+# Python environment and cache
+.venv/
+__pycache__/
+*.py[cod]
+
+# Temporary OCR files
+nota_base64.txt
