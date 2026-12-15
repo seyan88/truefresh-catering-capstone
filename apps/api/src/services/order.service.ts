@@ -27,6 +27,18 @@ export interface CreateOrderResult {
   replayed: boolean;
 }
 
+function computeItemSubtotal(
+  unitPrice: number,
+  quantity: number,
+  scheduleDays: Array<{ quantity: number; isOff?: boolean }>,
+): number {
+  if (scheduleDays.length > 0) {
+    const activeBoxes = scheduleDays.reduce((acc, day) => acc + (day.isOff ? 0 : day.quantity), 0);
+    return unitPrice * activeBoxes;
+  }
+  return unitPrice * quantity;
+}
+
 /**
  * Repository Layer OOP untuk enkapsulasi seluruh query & transaksi SQLite modul Pesanan.
  */
@@ -110,7 +122,7 @@ export class OrderRepository {
     const preparedItems = d.items.map((it) => {
       const pkg = this.getPackageRow(it.packageName);
       const unitPrice = it.unitPriceIdr ?? pkg.default_price_idr;
-      totalItemsIdr += unitPrice * it.quantity;
+      totalItemsIdr += computeItemSubtotal(unitPrice, it.quantity, it.scheduleDays);
       return { ...it, packageId: pkg.id, unitPrice };
     });
     const totalIdr = totalItemsIdr + d.ongkirIdr;
@@ -241,7 +253,7 @@ export class OrderRepository {
         for (const it of d.items) {
           const pkg = this.getPackageRow(it.packageName);
           const unitPrice = it.unitPriceIdr ?? pkg.default_price_idr;
-          itemsSubtotal += unitPrice * it.quantity;
+          itemsSubtotal += computeItemSubtotal(unitPrice, it.quantity, it.scheduleDays);
           const itemId = `item-${randomUUID().slice(0, 8)}`;
           insItem.run(itemId, id, pkg.id, it.quantity, unitPrice);
           const days =
@@ -260,6 +272,8 @@ export class OrderRepository {
           }
         }
         newTotal = itemsSubtotal + ongkir;
+      } else if (d.ongkirIdr !== undefined) {
+        newTotal = this.computePersistedOrderSubtotal(id) + ongkir;
       }
 
       this.db
@@ -284,6 +298,14 @@ export class OrderRepository {
           id,
         );
 
+      if (String(existing.status) === 'CONFIRMED') {
+        this.db
+          .prepare(
+            "UPDATE finance_entries SET amount_idr = ?, updated_at = datetime('now') WHERE order_id = ? AND entry_type = 'INCOME'",
+          )
+          .run(newTotal, id);
+      }
+
       this.db.exec('COMMIT');
     } catch (err) {
       this.db.exec('ROLLBACK');
@@ -294,24 +316,80 @@ export class OrderRepository {
   }
 
   deleteById(id: string): boolean {
-    const info = this.db.prepare('DELETE FROM orders WHERE id = ?').run(id);
-    return info.changes > 0;
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      this.db.prepare("DELETE FROM finance_entries WHERE order_id = ? AND entry_type = 'INCOME'").run(id);
+      const info = this.db.prepare('DELETE FROM orders WHERE id = ?').run(id);
+      this.db.exec('COMMIT');
+      return info.changes > 0;
+    } catch (err) {
+      this.db.exec('ROLLBACK');
+      throw err;
+    }
   }
 
-  upsertScheduleDay(d: ScheduleDayPatchInput): boolean {
-    const itemExists = this.db.prepare('SELECT id FROM order_items WHERE id = ?').get(d.orderItemId);
-    if (!itemExists) return false;
-
-    this.db
+  upsertScheduleDay(orderId: string, d: ScheduleDayPatchInput): boolean {
+    const ownedItem = this.db
       .prepare(
-        `INSERT INTO order_schedule_days (id, order_item_id, service_date, quantity, is_off, day_special_note)
-         VALUES (?, ?, ?, ?, ?, ?)
-         ON CONFLICT(order_item_id, service_date)
-         DO UPDATE SET quantity = excluded.quantity, is_off = excluded.is_off, day_special_note = excluded.day_special_note`,
+        `SELECT oi.id, o.status, o.ongkir_idr
+         FROM order_items oi
+         JOIN orders o ON o.id = oi.order_id
+         WHERE oi.id = ? AND oi.order_id = ?
+         LIMIT 1`,
       )
-      .run(`day-${randomUUID().slice(0, 8)}`, d.orderItemId, d.serviceDate, d.isOff ? 0 : d.quantity, d.isOff ? 1 : 0, d.daySpecialNote);
+      .get(d.orderItemId, orderId) as { id: string; status: string; ongkir_idr: number } | undefined;
+    if (!ownedItem) return false;
+
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      this.db
+        .prepare(
+          `INSERT INTO order_schedule_days (id, order_item_id, service_date, quantity, is_off, day_special_note)
+           VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT(order_item_id, service_date)
+           DO UPDATE SET quantity = excluded.quantity, is_off = excluded.is_off, day_special_note = excluded.day_special_note`,
+        )
+        .run(
+          `day-${randomUUID().slice(0, 8)}`,
+          d.orderItemId,
+          d.serviceDate,
+          d.isOff ? 0 : d.quantity,
+          d.isOff ? 1 : 0,
+          d.daySpecialNote,
+        );
+
+      const newTotal = this.computePersistedOrderSubtotal(orderId) + Number(ownedItem.ongkir_idr);
+      this.db
+        .prepare("UPDATE orders SET total_idr = ?, updated_at = datetime('now') WHERE id = ?")
+        .run(newTotal, orderId);
+
+      if (ownedItem.status === 'CONFIRMED') {
+        this.db
+          .prepare(
+            "UPDATE finance_entries SET amount_idr = ?, updated_at = datetime('now') WHERE order_id = ? AND entry_type = 'INCOME'",
+          )
+          .run(newTotal, orderId);
+      }
+
+      this.db.exec('COMMIT');
+    } catch (err) {
+      this.db.exec('ROLLBACK');
+      throw err;
+    }
 
     return true;
+  }
+
+  private computePersistedOrderSubtotal(orderId: string): number {
+    const row = this.db
+      .prepare(
+        `SELECT COALESCE(SUM(CASE WHEN osd.is_off = 0 THEN osd.quantity * oi.unit_price_idr ELSE 0 END), 0) AS subtotal
+         FROM order_items oi
+         JOIN order_schedule_days osd ON osd.order_item_id = oi.id
+         WHERE oi.order_id = ?`,
+      )
+      .get(orderId) as { subtotal: number } | undefined;
+    return Number(row?.subtotal ?? 0);
   }
 
   approveAtomic(id: string): OrderDTO | null {
@@ -502,8 +580,8 @@ export class OrderService {
     });
   }
 
-  upsertScheduleDay(d: ScheduleDayPatchInput): boolean {
-    const ok = this.repo.upsertScheduleDay(d);
+  upsertScheduleDay(orderId: string, d: ScheduleDayPatchInput): boolean {
+    const ok = this.repo.upsertScheduleDay(orderId, d);
     if (ok) this.invalidateOperationalCaches();
     return ok;
   }

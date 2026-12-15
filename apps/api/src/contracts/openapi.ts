@@ -108,6 +108,12 @@ export function buildOpenApiSpec(publicOrigin: string): Record<string, unknown> 
     ],
     components: {
       securitySchemes: {
+        BearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          description: 'JWT Access Token (HS256, RFC 7519) dari POST /api/v1/authentications.',
+        },
         RoleHeader: {
           type: 'apiKey',
           in: 'header',
@@ -270,6 +276,201 @@ export function buildOpenApiSpec(publicOrigin: string): Record<string, unknown> 
             '200': {
               description: 'Halaman HTML dokumentasi interaktif OpenAPI.',
               content: { 'text/html': { example: '<!doctype html><html>...</html>' } },
+            },
+          },
+        },
+      },
+      '/api/v1/authentications': {
+        post: {
+          tags: ['Health & Auth'],
+          'x-rbac': 'PUBLIC',
+          summary: 'Login kredensial username & password untuk memperoleh JWT Access + Refresh Token',
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                example: { username: 'owner', password: '<password-akun>' },
+              },
+            },
+          },
+          responses: {
+            '201': {
+              description: 'Autentikasi sukses; accessToken & refreshToken diterbitkan.',
+              content: {
+                'application/json': {
+                  example: {
+                    success: true,
+                    data: {
+                      accessToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
+                      refreshToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
+                      user: {
+                        id: 'usr-owner-simri',
+                        username: 'owner',
+                        fullname: 'Simri - Owner UMKM',
+                        role: 'OWNER',
+                        isActive: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+            '401': {
+              description: 'Username/password salah atau akun sudah dinonaktifkan.',
+              content: {
+                'application/json': {
+                  example: {
+                    success: false,
+                    error: { code: 'ERR_AUTH_001', message: 'Kredensial username atau password tidak valid.' },
+                  },
+                },
+              },
+            },
+          },
+        },
+        put: {
+          tags: ['Health & Auth'],
+          'x-rbac': 'PUBLIC',
+          summary: 'Perbarui JWT Access Token memakai Refresh Token valid yang tersimpan di tabel authentications',
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                example: { refreshToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' },
+              },
+            },
+          },
+          responses: {
+            '200': {
+              description: 'Access token baru berhasil diterbitkan.',
+              content: {
+                'application/json': {
+                  example: { success: true, data: { accessToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' } },
+                },
+              },
+            },
+          },
+        },
+        delete: {
+          tags: ['Health & Auth'],
+          'x-rbac': 'PUBLIC',
+          summary: 'Logout & hapus Refresh Token dari tabel authentications',
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                example: { refreshToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' },
+              },
+            },
+          },
+          responses: {
+            '200': {
+              description: 'Refresh token dihapus dan sesi dicabut.',
+              content: {
+                'application/json': {
+                  example: { success: true, data: { loggedOut: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+      '/api/v1/auth/staff': {
+        get: {
+          tags: ['Health & Auth'],
+          'x-rbac': 'OWNER',
+          summary: 'Daftar seluruh akun staf (tanpa password hash)',
+          security: [{ BearerAuth: [] }, { RoleHeader: [] }, { RoleCookie: [] }],
+          responses: {
+            '200': {
+              description: 'Daftar staf terdaftar.',
+              content: {
+                'application/json': {
+                  example: {
+                    success: true,
+                    data: [
+                      { id: 'usr-owner-simri', username: 'owner', fullname: 'Simri - Owner UMKM', role: 'OWNER', isActive: true },
+                      { id: 'usr-kitchen-tim', username: 'dapur', fullname: 'Tim Masak Dapur', role: 'KITCHEN', isActive: true },
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        },
+        post: {
+          tags: ['Health & Auth'],
+          'x-rbac': 'OWNER',
+          summary: 'Buat akun staf baru (khusus OWNER; nonaktifkan self-register publik)',
+          security: [{ BearerAuth: [] }, { RoleHeader: [] }, { RoleCookie: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                example: { username: 'chef_wayan', fullname: 'Wayan Dapur Pagi', password: '<password-minimal-8-karakter>', role: 'KITCHEN' },
+              },
+            },
+          },
+          responses: {
+            '201': {
+              description: 'Akun staf berhasil dibuat.',
+              content: {
+                'application/json': {
+                  example: {
+                    success: true,
+                    data: { id: 'usr-a1b2c3d4', username: 'chef_wayan', fullname: 'Wayan Dapur Pagi', role: 'KITCHEN', isActive: true },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      '/api/v1/auth/staff/{id}/status': {
+        patch: {
+          tags: ['Health & Auth'],
+          'x-rbac': 'OWNER',
+          summary: 'Aktifkan/nonaktifkan akun staf & cabut paksa seluruh token aktifnya',
+          security: [{ BearerAuth: [] }, { RoleHeader: [] }, { RoleCookie: [] }],
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' }, example: 'usr-kitchen-tim' }],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                example: { isActive: false },
+              },
+            },
+          },
+          responses: {
+            '200': {
+              description: 'Status akun staf diperbarui & refresh token dicabut bila nonaktif.',
+              content: {
+                'application/json': {
+                  example: {
+                    success: true,
+                    data: { id: 'usr-kitchen-tim', username: 'dapur', fullname: 'Tim Masak Dapur', role: 'KITCHEN', isActive: false },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      '/api/v1/auth/staff/{id}': {
+        delete: {
+          tags: ['Health & Auth'],
+          'x-rbac': 'OWNER',
+          summary: 'Hapus permanen akun staf (melindungi akun OWNER terakhir)',
+          security: [{ BearerAuth: [] }, { RoleHeader: [] }, { RoleCookie: [] }],
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' }, example: 'usr-kitchen-tim' }],
+          responses: {
+            '200': {
+              description: 'Akun staf terhapus permanen beserta tokennya.',
+              content: {
+                'application/json': {
+                  example: { success: true, data: { deletedId: 'usr-kitchen-tim' } },
+                },
+              },
             },
           },
         },
@@ -992,12 +1193,20 @@ export function buildOpenApiSpec(publicOrigin: string): Record<string, unknown> 
         get: {
           tags: ['Analytics DS'],
           'x-rbac': 'OWNER',
-          summary: 'Metrik margin paket, pelanggan loyal, & pantauan harga bahan (Cache + Singleflight)',
+          summary: 'Metrik margin paket, pelanggan loyal, pantauan harga bahan, & 4 grafik rumus DS (Cache + Singleflight)',
           description: `Owner kontrak: ${API_CONTRACT_SAMPLES.dsAnalytics.ownerPath}`,
-          security: [{ RoleHeader: [] }, { RoleCookie: [] }],
+          security: [{ BearerAuth: [] }, { RoleHeader: [] }, { RoleCookie: [] }],
           parameters: [
             { name: 'from', in: 'query', required: false, schema: { type: 'string' }, example: '2026-11-01' },
             { name: 'to', in: 'query', required: false, schema: { type: 'string' }, example: '2026-11-30' },
+            {
+              name: 'periodDays',
+              in: 'query',
+              required: false,
+              schema: { type: 'integer', enum: [7, 30] },
+              example: 30,
+              description: 'Jendela utama pie chart kontribusi pembayaran/pengeluaran: 7 hari atau 30 hari.',
+            },
           ],
           responses: {
             '200': {

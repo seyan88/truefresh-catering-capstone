@@ -462,14 +462,73 @@ describe('Division Integration Rooms (AI/OCR & Data Science OOP Providers)', () 
     expect(printed.body.data.merchantName).toContain('Lotte');
   });
 
-  it('routes GET /api/v1/analytics/overview through BaseAnalyticsProvider with provider metadata', async () => {
-    const res = await request(built.app)
-      .get('/api/v1/analytics/overview')
+  it('routes GET /api/v1/analytics/overview through BaseAnalyticsProvider with provider metadata and 4 DS charts', async () => {
+    const res30 = await request(built.app)
+      .get('/api/v1/analytics/overview?periodDays=30')
       .set('x-tf-role', 'OWNER');
-    expect(res.status).toBe(200);
-    expect(res.body.data.provider).toBe('sqlite-builtin');
-    expect(Array.isArray(res.body.data.packageMargins)).toBe(true);
-    expect(Array.isArray(res.body.data.loyalCustomers)).toBe(true);
-    expect(Array.isArray(res.body.data.ingredientPriceWatch)).toBe(true);
+    expect(res30.status).toBe(200);
+    expect(res30.body.data.provider).toBe('sqlite-builtin');
+    expect(Array.isArray(res30.body.data.packageMargins)).toBe(true);
+    expect(Array.isArray(res30.body.data.loyalCustomers)).toBe(true);
+    expect(Array.isArray(res30.body.data.ingredientPriceWatch)).toBe(true);
+
+    const ds = res30.body.data.dsCharts;
+    expect(ds).toBeDefined();
+
+    // 1. Tren Komposisi Paket (100% Stacked Bar)
+    expect(ds.packageCompositionWeekly.weeks.length).toBeGreaterThanOrEqual(3);
+    for (const wk of ds.packageCompositionWeekly.weeks) {
+      const shareSum = wk.packages.reduce((acc: number, p: { sharePct: number }) => acc + p.sharePct, 0);
+      expect(shareSum).toBeGreaterThanOrEqual(99.5);
+      expect(shareSum).toBeLessThanOrEqual(100.5);
+    }
+
+    // 2. Tren Beban Produksi per Hari (Senin - Sabtu)
+    expect(ds.dailyProductionLoad.byDay.length).toBe(6);
+    const wc = ds.dailyProductionLoad.weekCount;
+    expect(wc).toBeGreaterThanOrEqual(3);
+    for (const d of ds.dailyProductionLoad.byDay) {
+      expect(d.avgPortions).toBe(Number((d.totalPortions / wc).toFixed(1)));
+    }
+
+    // 3. Tren Retensi & Pola OFF (Aktif = Lanjut + Baru + Kembali)
+    expect(ds.weeklyRetention.weeks.length).toBeGreaterThanOrEqual(3);
+    let sawJedaOff = false;
+    let sawKembali = false;
+    let sawBelumLanjut = false;
+    for (const rw of ds.weeklyRetention.weeks) {
+      expect(rw.aktifTotal).toBe(rw.lanjut + rw.baru + rw.kembali);
+      if (rw.jedaOff > 0) sawJedaOff = true;
+      if (rw.kembali > 0) sawKembali = true;
+      if (rw.belumLanjut > 0) sawBelumLanjut = true;
+    }
+    expect(sawJedaOff).toBe(true);
+    expect(sawKembali).toBe(true);
+    expect(sawBelumLanjut).toBe(true);
+
+    // 4. Pie Chart Mingguan (7) & Bulanan (30)
+    expect(ds.paymentContribution.activePeriodDays).toBe(30);
+    for (const win of [ds.paymentContribution.window7, ds.paymentContribution.window30]) {
+      expect(win.customerPayments.totalIdr).toBeGreaterThan(0);
+      expect(win.marketExpenses.totalIdr).toBeGreaterThan(0);
+      const custPctSum = win.customerPayments.slices.reduce((a: number, s: { sharePct: number }) => a + s.sharePct, 0);
+      const expPctSum = win.marketExpenses.slices.reduce((a: number, s: { sharePct: number }) => a + s.sharePct, 0);
+      expect(custPctSum).toBeGreaterThanOrEqual(99.5);
+      expect(custPctSum).toBeLessThanOrEqual(100.5);
+      expect(expPctSum).toBeGreaterThanOrEqual(99.5);
+      expect(expPctSum).toBeLessThanOrEqual(100.5);
+    }
+
+    const res7 = await request(built.app)
+      .get('/api/v1/analytics/overview?periodDays=7')
+      .set('x-tf-role', 'OWNER');
+    expect(res7.status).toBe(200);
+    expect(res7.body.data.dsCharts.paymentContribution.activePeriodDays).toBe(7);
+
+    const blockedKitchen = await request(built.app)
+      .get('/api/v1/analytics/overview')
+      .set('x-tf-role', 'KITCHEN');
+    expect(blockedKitchen.status).toBe(403);
+    expect(blockedKitchen.body.error.code).toBe('ERR_RBAC_001');
   });
 });

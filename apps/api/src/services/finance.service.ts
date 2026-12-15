@@ -17,11 +17,15 @@ export class FinanceRepository {
       .prepare('SELECT * FROM finance_entries ORDER BY entry_date DESC, created_at DESC LIMIT 60')
       .all() as Array<Record<string, unknown>>;
 
+    const totals = this.db
+      .prepare('SELECT entry_type, COALESCE(SUM(amount_idr), 0) AS total FROM finance_entries GROUP BY entry_type')
+      .all() as Array<{ entry_type: string; total: number }>;
+
     let totalIncomeIdr = 0;
     let totalExpenseIdr = 0;
-    for (const e of entries) {
-      if (e.entry_type === 'INCOME') totalIncomeIdr += Number(e.amount_idr);
-      else totalExpenseIdr += Number(e.amount_idr);
+    for (const row of totals) {
+      if (row.entry_type === 'INCOME') totalIncomeIdr = Number(row.total);
+      else if (row.entry_type === 'EXPENSE') totalExpenseIdr = Number(row.total);
     }
 
     const ingredients = this.db

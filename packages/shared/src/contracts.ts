@@ -71,6 +71,35 @@ export const AuthSwitchRoleSchema = z.object({
   role: z.enum(USER_ROLES),
 });
 
+export const AuthLoginSchema = z.object({
+  username: z.string().trim().min(3).max(50),
+  password: z.string().min(6).max(128),
+});
+
+export const AuthRefreshSchema = z.object({
+  refreshToken: z.string().trim().min(20).max(2048),
+});
+
+export const AuthLogoutSchema = z.object({
+  refreshToken: z.string().trim().min(20).max(2048),
+});
+
+export const StaffCreateSchema = z.object({
+  username: z
+    .string()
+    .trim()
+    .min(3)
+    .max(40)
+    .regex(/^[a-zA-Z0-9._-]+$/, 'Username hanya boleh huruf, angka, titik, underscore, atau strip.'),
+  fullname: z.string().trim().min(2).max(80),
+  password: z.string().min(8).max(128),
+  role: z.enum(USER_ROLES).default('KITCHEN'),
+});
+
+export const StaffStatusPatchSchema = z.object({
+  isActive: z.boolean(),
+});
+
 // --- Order & Schedule Day Schemas ---
 export const OrderScheduleDaySchema = z.object({
   id: z.string().optional(),
@@ -305,16 +334,104 @@ export const API_CONTRACT_SAMPLES = {
   dsAnalytics: {
     endpoint: 'GET /api/v1/analytics/overview',
     ownerPath: 'DS (Axel & Jihan) <-> FS (Sulastian & Vani)',
-    requestSample: { query: '?from=2026-11-01&to=2026-11-28' },
+    requestSample: { query: '?from=2026-11-01&to=2026-11-28&periodDays=30' },
     responseSample: {
       success: true,
       data: {
+        range: { from: '2026-11-01', to: '2026-11-28' },
         packageMargins: [
           { packageName: 'Paket Keluarga', boxesSold: 42, revenueIdr: 1932000, estMarginPct: 38.4 },
           { packageName: 'Nasi kotak', boxesSold: 35, revenueIdr: 1120000, estMarginPct: 34.2 },
           { packageName: 'Paket Super Hemat', boxesSold: 64, revenueIdr: 1792000, estMarginPct: 31.8 },
         ],
         loyalCustomers: [{ customerName: 'Karina Sunset Garden', activeDays: 12, totalBoxes: 48 }],
+        ingredientPriceWatch: [
+          { displayName: 'Ayam Fillet', unit: 'kg', lastUnitPriceIdr: 44000 },
+          { displayName: 'Beras Pulen', unit: 'kg', lastUnitPriceIdr: 15500 },
+        ],
+        dsCharts: {
+          packageCompositionWeekly: {
+            note: 'Menunjukkan popularitas relatif per paket berdasarkan porsi terjual, bukan keuntungan.',
+            weeks: [
+              {
+                weekStart: '2026-11-23',
+                weekLabel: '23–28 Nov',
+                totalPortions: 100,
+                packages: [
+                  { packageName: 'Nasi kotak', portions: 40, sharePct: 40.0 },
+                  { packageName: 'Paket Keluarga', portions: 35, sharePct: 35.0 },
+                  { packageName: 'Paket Super Hemat', portions: 25, sharePct: 25.0 },
+                ],
+              },
+            ],
+          },
+          dailyProductionLoad: {
+            weekCount: 4,
+            busiestDay: 'Rabu',
+            lightestDay: 'Sabtu',
+            byDay: [
+              { day: 'Senin', totalPortions: 80, avgPortions: 20.0 },
+              { day: 'Selasa', totalPortions: 84, avgPortions: 21.0 },
+              { day: 'Rabu', totalPortions: 96, avgPortions: 24.0 },
+              { day: 'Kamis', totalPortions: 88, avgPortions: 22.0 },
+              { day: 'Jumat', totalPortions: 76, avgPortions: 19.0 },
+              { day: 'Sabtu', totalPortions: 64, avgPortions: 16.0 },
+            ],
+            weeklySeries: [
+              {
+                weekStart: '2026-11-23',
+                weekLabel: '23–28 Nov',
+                totalPortions: 122,
+                byDay: { Senin: 20, Selasa: 21, Rabu: 24, Kamis: 22, Jumat: 19, Sabtu: 16 },
+              },
+            ],
+          },
+          weeklyRetention: {
+            weeks: [
+              {
+                weekStart: '2026-11-23',
+                weekLabel: '23–28 Nov',
+                lanjut: 2,
+                baru: 1,
+                kembali: 1,
+                aktifTotal: 4,
+                jedaOff: 1,
+                belumLanjut: 1,
+              },
+            ],
+          },
+          paymentContribution: {
+            activePeriodDays: 30,
+            anchorDate: '2026-11-28',
+            window7: {
+              days: 7,
+              fromDate: '2026-11-22',
+              toDate: '2026-11-28',
+              customerPayments: {
+                totalIdr: 1713000,
+                slices: [{ label: 'Kam, 26 Nov', dateRange: '2026-11-26', amountIdr: 1713000, sharePct: 100 }],
+              },
+              marketExpenses: {
+                totalIdr: 794000,
+                slices: [{ label: 'Kam, 26 Nov', dateRange: '2026-11-26', amountIdr: 794000, sharePct: 100 }],
+              },
+            },
+            window30: {
+              days: 30,
+              fromDate: '2026-10-30',
+              toDate: '2026-11-28',
+              customerPayments: {
+                totalIdr: 7734000,
+                slices: [{ label: 'Minggu 1 (2–7 Nov)', dateRange: '2–7 Nov', amountIdr: 2403000, sharePct: 31.1 }],
+              },
+              marketExpenses: {
+                totalIdr: 2329000,
+                slices: [{ label: 'Minggu 1 (2–7 Nov)', dateRange: '2–7 Nov', amountIdr: 685000, sharePct: 29.4 }],
+              },
+            },
+          },
+        },
+        provider: 'sqlite-builtin',
       },
     },
   },

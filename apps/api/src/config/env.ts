@@ -35,6 +35,13 @@ const EnvSchema = z.object({
   UPLOAD_DIR: z.string().min(1).default('./uploads'),
   TEAM_REVIEW_PIN: z.string().min(4).max(32).default('202606'),
   COOKIE_SECRET: z.string().min(16).default('truefresh-bali-capstone-hmac-secret-2026-oxiox-my-id-secure'),
+  ACCESS_TOKEN_KEY: z.string().min(16).optional(),
+  REFRESH_TOKEN_KEY: z.string().min(16).optional(),
+  ACCESS_TOKEN_TTL_SEC: z.coerce.number().int().min(1).max(86400).optional(),
+  REFRESH_TOKEN_TTL_SEC: z.coerce.number().int().min(60).max(2592000).optional(),
+  AUTH_MODE: z.enum(['hybrid', 'strict']).optional(),
+  DEFAULT_OWNER_PASSWORD: z.string().min(8).optional(),
+  DEFAULT_KITCHEN_PASSWORD: z.string().min(8).optional(),
   MAX_UPLOAD_DIR_MB: z.coerce.number().int().min(10).max(5000).default(500),
   PUBLIC_ORIGIN: z.string().default('https://capstone.oxiox.my.id'),
   AI_OCR_SERVICE_URL: z

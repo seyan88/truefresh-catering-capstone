@@ -4,11 +4,11 @@ Sistem operasional katering harian **True Fresh Catering Bali**: manajemen antre
 
 ## Arsitektur & Stack Teknologi
 
-- **Backend (`apps/api`)**: Node.js 22 LTS (Pure ESM, TypeScript Strict), **Express.js v5 OOP** (`BaseController`, `Services`, `Repositories`, `AsyncKeyMutex` 4-layer anti-duplicate order), SQLite (`node:sqlite` mode WAL), Zod DTO validation, Helmet, CORS, Compression, Rate Limit, Multer + Sharp WebP sanitizer (`review <=150 KB @ 1280px`, `receipt <=400 KB @ 1600px`), Pino structured logger, OpenAPI 3.1.0 (`/api/v1/docs`).
+- **Backend (`apps/api`)**: Node.js 22 LTS (Pure ESM, TypeScript Strict), **Express.js v5 OOP** (`BaseController`, `Services`, `Repositories`, `AsyncKeyMutex` 4-layer anti-duplicate order), autentikasi **JWT Dual-Token HS256 + `scrypt` + RBAC ketat (`OWNER` vs `KITCHEN` Zero-Finance)**, SQLite (`node:sqlite` mode WAL, 13 tabel), Zod DTO validation, Helmet, CORS, Compression, Rate Limit, Multer + Sharp WebP sanitizer (`review <=150 KB @ 1280px`, `receipt <=400 KB @ 1600px`), Pino structured logger, OpenAPI 3.1.0 (`/api/v1/docs`).
 - **Frontend (`apps/web`)**: React 19 + TypeScript (`.tsx`/`.ts`) + Vite, Tailwind CSS, TanStack Query (Server State), Zustand (UI State), OOP API client (`BaseApiService`), jsPDF generator ukuran kertas thermal native, serta **Panduan & Tur Klik** interaktif lintas halaman.
 - **Kontrak Bersama (`packages/shared`)**: Skema Zod & tipe TypeScript tunggal untuk validasi klien–server.
 - **Kamar Layanan Eksternal (`services/`)**: Ruang terisolasi opsional (`ai-ocr/` & `data-science/`) jika tim AI/DS memakai Python FastAPI/ML via `AI_OCR_SERVICE_URL` / `DS_ANALYTICS_SERVICE_URL`.
-- **Infrastruktur & CI/CD**: Docker non-root (`Dockerfile` + `docker-compose.yml`), Vitest + Supertest (`18` pengujian termasuk uji beban konkuren `100 CCU` & anti-race-condition), serta GitHub Actions CI + Auto-Deploy CD ke Ubuntu Server.
+- **Infrastruktur & CI/CD**: Docker non-root (`Dockerfile` + `docker-compose.yml`), Vitest + Supertest (`28` pengujian mencakup keamanan JWT/RBAC, audit logika bisnis 4 rumus DS, uji beban konkuren `100 CCU`, & anti-race-condition), serta GitHub Actions CI + Auto-Deploy CD ke Ubuntu Server.
 
 ## Struktur Kamar Kerja Tim
 
@@ -22,14 +22,15 @@ apps/
       contracts/                  # Spesifikasi OpenAPI 3.1 & HTML docs explorer
       controllers/                # 7 OOP Controllers mewarisi BaseController
       core/                       # BaseController
-      db/                         # Skema SQLite WAL (11 tabel) & seed otomatis
+      db/                         # Skema SQLite WAL (13 tabel) & seed otomatis 4 minggu
       integrations/
         ai-ocr/                   # Kamar Adapter AI/OCR (BaseOcrProvider + HttpOcrProvider)
-        data-science/             # Kamar Adapter DS (BaseAnalyticsProvider + HttpAnalyticsProvider)
-      middleware/                 # RequestId, Helmet/CORS/RateLimit, RBAC, Zod validate, Multer, ErrorHandler
+        data-science/             # Kamar Adapter DS (SqliteAnalyticsProvider 4 rumus DS + HttpAnalyticsProvider)
+      middleware/                 # RequestId, Helmet/CORS/RateLimit, JWT/RBAC, Zod validate, Multer, ErrorHandler
       routes/                     # Router Express modular + Dependency Injection
-      services/                   # OrderRepository/Service, FinanceRepository/Service, AsyncKeyMutex, WA/Excel parser
-    tests/                        # Suite Vitest + Supertest (18 pengujian)
+      security/                   # TokenManager JWT HS256 (Dual-Token) & password hashing scrypt
+      services/                   # Auth/Order/Finance Repository & Service, AsyncKeyMutex, WA/Excel parser
+    tests/                        # Suite Vitest + Supertest (28 pengujian: API, Auth/RBAC, Business Logic Audit)
 services/
   ai-ocr/                         # Kamar Python/eksternal opsional untuk AI Engineering (Widzar & Ilyasa)
   data-science/                   # Kamar Python/eksternal opsional untuk Data Science (Axel & Jihan)

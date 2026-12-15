@@ -98,9 +98,10 @@ export class OrdersController extends BaseController {
   };
 
   readonly patchScheduleDay = (req: Request, res: Response): void => {
-    const ok = this.orderService.upsertScheduleDay(req.body);
+    const orderId = String(req.params.id);
+    const ok = this.orderService.upsertScheduleDay(orderId, req.body);
     if (!ok) {
-      throw new AppError(404, 'ERR_VAL_001', 'Item pesanan tidak ditemukan.');
+      throw new AppError(404, 'ERR_VAL_001', 'Item pesanan tidak ditemukan pada pesanan ini.');
     }
     this.ok(res, req.body);
   };

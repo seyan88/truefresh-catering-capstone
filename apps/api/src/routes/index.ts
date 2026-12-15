@@ -10,6 +10,8 @@ import { ReviewsController } from '../controllers/reviews.controller.js';
 import { ThermalController } from '../controllers/thermal.controller.js';
 import { createOcrProvider } from '../integrations/ai-ocr/ocr.provider.js';
 import { createAnalyticsProvider } from '../integrations/data-science/analytics.provider.js';
+import type { TokenManager } from '../security/tokenManager.js';
+import { AuthRepository, AuthService } from '../services/auth.service.js';
 import type { TtlSingleflightCache } from '../services/cache.js';
 import { AsyncKeyMutex } from '../services/concurrencyLock.js';
 import { FinanceRepository, FinanceService } from '../services/finance.service.js';
@@ -27,10 +29,13 @@ export function registerRoutes(
   db: DatabaseSync,
   env: AppEnv,
   cache: TtlSingleflightCache,
+  tokenManager: TokenManager,
 ): void {
   const mutex = new AsyncKeyMutex();
 
   // Repositories & Services (Dependency Injection)
+  const authRepo = new AuthRepository(db);
+  const authService = new AuthService(authRepo, tokenManager);
   const orderRepo = new OrderRepository(db);
   const orderService = new OrderService(orderRepo, cache, mutex);
   const financeRepo = new FinanceRepository(db);
@@ -41,7 +46,7 @@ export function registerRoutes(
   const analyticsProvider = createAnalyticsProvider(db, env);
 
   // Domain OOP Controllers
-  const healthAuthCtrl = new HealthAuthController(db, env);
+  const healthAuthCtrl = new HealthAuthController(db, env, authService);
   const ordersCtrl = new OrdersController(orderService);
   const thermalCtrl = new ThermalController(db);
   const kitchenCtrl = new KitchenController(db, cache);

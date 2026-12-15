@@ -142,6 +142,26 @@ export function migrateSchema(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_ingredients_norm ON ingredients(normalized_name);
     CREATE INDEX IF NOT EXISTS idx_finance_date_type ON finance_entries(entry_date, entry_type);
     CREATE INDEX IF NOT EXISTS idx_reviews_page_status ON review_threads(page_slug, status, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY,
+      username TEXT NOT NULL UNIQUE,
+      fullname TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      role TEXT NOT NULL CHECK (role IN ('OWNER', 'KITCHEN')),
+      is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS authentications (
+      token TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
+    CREATE INDEX IF NOT EXISTS idx_auth_user_id ON authentications(user_id);
   `);
 
   // Migrasi idempoten untuk DB lama (memastikan anti-duplikasi & race-condition constraint aktif)

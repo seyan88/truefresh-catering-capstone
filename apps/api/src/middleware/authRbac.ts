@@ -1,14 +1,33 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import type { DatabaseSync } from 'node:sqlite';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import type { UserRole } from '@truefresh/shared';
+import type { AppEnv } from '../config/env.js';
+import type { TokenManager } from '../security/tokenManager.js';
 
 export const REVIEWER_COOKIE_NAME = 'tf_reviewer';
 export const ROLE_COOKIE_NAME = 'tf_role';
+export const ACCESS_COOKIE_NAME = 'tf_access';
+
+export interface AuthenticatedUserContext {
+  userId: string;
+  username: string;
+  fullname: string;
+  role: UserRole;
+}
+
+export interface AuthErrorContext {
+  status: number;
+  code: string;
+  message: string;
+}
 
 declare global {
   namespace Express {
     interface Request {
       activeRole: UserRole;
+      authUser: AuthenticatedUserContext | null;
+      authError: AuthErrorContext | null;
       reviewerName: string | null;
     }
   }
@@ -71,23 +90,125 @@ export function makeReviewerCookieValue(reviewerName: string, secret: string): s
   return signValue(payload, secret);
 }
 
+function extractBearerOrAccessCookie(req: Request): string | null {
+  const authHeader = req.headers.authorization;
+  if (typeof authHeader === 'string' && authHeader.trim().length > 0) {
+    if (authHeader.toLowerCase().startsWith('bearer ')) {
+      return authHeader.slice(7).trim();
+    }
+    return '__MALFORMED__';
+  }
+  const accessCookie =
+    typeof req.cookies?.[ACCESS_COOKIE_NAME] === 'string' ? req.cookies[ACCESS_COOKIE_NAME].trim() : '';
+  return accessCookie.length > 0 ? accessCookie : null;
+}
+
 /**
- * Menyematkan konteks peran aktif (OWNER/KITCHEN) & sesi reviewer PIN ke setiap request.
+ * Menyematkan konteks autentikasi JWT (Bearer/HttpOnly cookie), validasi status aktif staf di SQLite,
+ * fallback simulasi hybrid (bila AUTH_MODE=hybrid), serta sesi reviewer PIN ke setiap request.
  */
-export function attachAuthContext(secret: string): RequestHandler {
+export function attachAuthContext(
+  env: AppEnv,
+  db: DatabaseSync,
+  tokenManager: TokenManager,
+): RequestHandler {
+  const isStrict = env.AUTH_MODE === 'strict';
+  const findUserStmt = db.prepare(
+    'SELECT id, username, fullname, role, is_active FROM users WHERE id = ? LIMIT 1',
+  );
+
   return (req: Request, _res: Response, next: NextFunction): void => {
-    req.activeRole = getActiveRoleFromRequest(req, secret);
-    req.reviewerName = getReviewerFromRequest(req, secret);
+    req.reviewerName = getReviewerFromRequest(req, env.COOKIE_SECRET);
+    req.authUser = null;
+    req.authError = null;
+
+    const rawToken = extractBearerOrAccessCookie(req);
+    if (rawToken !== null) {
+      if (rawToken === '__MALFORMED__' || rawToken.length === 0) {
+        req.authError = {
+          status: 401,
+          code: 'ERR_AUTH_001',
+          message: 'Format header Authorization Bearer tidak valid.',
+        };
+        req.activeRole = 'KITCHEN';
+        next();
+        return;
+      }
+
+      try {
+        const claims = tokenManager.verifyAccessToken(rawToken);
+        const userRow = findUserStmt.get(claims.userId) as
+          | { id: string; username: string; fullname: string; role: UserRole; is_active: number }
+          | undefined;
+
+        if (!userRow || Number(userRow.is_active) !== 1) {
+          req.authError = {
+            status: 401,
+            code: 'ERR_AUTH_REVOKED',
+            message: 'Akun telah dinonaktifkan atau dihapus oleh Owner.',
+          };
+          req.activeRole = 'KITCHEN';
+          next();
+          return;
+        }
+
+        // Peran selalu diambil dari database & JWT terverifikasi — mengabaikan spoof header x-tf-role
+        req.authUser = {
+          userId: userRow.id,
+          username: userRow.username,
+          fullname: userRow.fullname,
+          role: userRow.role,
+        };
+        req.activeRole = userRow.role;
+        next();
+        return;
+      } catch {
+        req.authError = {
+          status: 401,
+          code: 'ERR_AUTH_001',
+          message: 'Access token tidak valid atau kedaluwarsa.',
+        };
+        req.activeRole = 'KITCHEN';
+        next();
+        return;
+      }
+    }
+
+    if (isStrict) {
+      req.authError = {
+        status: 401,
+        code: 'ERR_AUTH_001',
+        message: 'Autentikasi Bearer JWT wajib disertakan pada mode ketat.',
+      };
+      req.activeRole = 'KITCHEN';
+      next();
+      return;
+    }
+
+    // Mode hybrid (prototipe interaktif): fallback ke header/cookie peran selama FE belum migrasi penuh
+    req.activeRole = getActiveRoleFromRequest(req, env.COOKIE_SECRET);
     next();
   };
 }
 
 /**
- * Penegakan Role-Based Access Control (RBAC) berbasis middleware Express.
+ * Penegakan Authentication (401) diikuti Role-Based Access Control / Authorization (403).
  */
 export function requireRole(allowedRoles: UserRole[]): RequestHandler {
   return (req: Request, res: Response, next: NextFunction): void => {
-    const role = req.activeRole ?? 'OWNER';
+    if (req.authError) {
+      res.status(req.authError.status).json({
+        success: false,
+        error: {
+          code: req.authError.code,
+          message: req.authError.message,
+          requestId: req.requestId,
+        },
+      });
+      return;
+    }
+
+    const role = req.activeRole;
     if (!allowedRoles.includes(role)) {
       const message =
         role === 'KITCHEN' && !allowedRoles.includes('KITCHEN')

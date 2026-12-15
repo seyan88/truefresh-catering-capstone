@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +19,7 @@ import {
   createHelmetMiddleware,
 } from './middleware/security.js';
 import { registerRoutes } from './routes/index.js';
+import { TokenManager } from './security/tokenManager.js';
 import { TtlSingleflightCache } from './services/cache.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -39,8 +41,22 @@ export async function buildApp(
 
   const logger = createLogger(env, opts?.logger !== false);
   const db = openDatabase(env.DATABASE_PATH);
-  seedDatabaseIfEmpty(db);
+  seedDatabaseIfEmpty(db, {
+    ownerPassword: env.DEFAULT_OWNER_PASSWORD,
+    kitchenPassword: env.DEFAULT_KITCHEN_PASSWORD,
+  });
   const cache = new TtlSingleflightCache();
+
+  const accessKey =
+    env.ACCESS_TOKEN_KEY ?? createHash('sha256').update(`${env.COOKIE_SECRET}:access`).digest('hex');
+  const refreshKey =
+    env.REFRESH_TOKEN_KEY ?? createHash('sha256').update(`${env.COOKIE_SECRET}:refresh`).digest('hex');
+  const tokenManager = new TokenManager(
+    accessKey,
+    refreshKey,
+    env.ACCESS_TOKEN_TTL_SEC ?? 900,
+    env.REFRESH_TOKEN_TTL_SEC ?? 604800,
+  );
 
   // 1. Request ID tracking & structured Pino HTTP logging
   app.use(createRequestContextMiddlewares(logger, opts?.logger !== false));
@@ -58,11 +74,11 @@ export async function buildApp(
     app.use(createGlobalRateLimiter());
   }
 
-  // 4. Auth context resolution (signed HMAC cookies + x-tf-role header)
-  app.use(attachAuthContext(env.COOKIE_SECRET));
+  // 4. Auth context resolution (JWT Bearer/HttpOnly cookie + hybrid fallback + reviewer PIN)
+  app.use(attachAuthContext(env, db, tokenManager));
 
   // 5. Layered API, OpenAPI Docs, & sanitized upload routes
-  registerRoutes(app, db, env, cache);
+  registerRoutes(app, db, env, cache, tokenManager);
 
   // 6. Static React frontend bundle (single-port production serving)
   const webDistCandidates = [
