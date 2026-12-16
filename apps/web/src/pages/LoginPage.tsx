@@ -2,38 +2,77 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BookOpen, Eye, EyeOff, KeyRound, MousePointerClick, User, UtensilsCrossed } from 'lucide-react';
 import { apiFetch } from '../lib/apiClient';
-import { useUiStore } from '../stores/useUiStore';
+import { useUiStore, type AuthUser } from '../stores/useUiStore';
 import { FloatingReviewDrawer } from '../components/FloatingReviewDrawer';
 import '../styles/login-craft.css';
 
+interface AuthLoginResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: AuthUser;
+}
+
 export function LoginPage() {
   const navigate = useNavigate();
-  const { setActiveRole, showToast, openGuide, startSpotlightTour, hasSeenGuide, markGuideSeen } = useUiStore();
+  const {
+    setActiveRole,
+    setAuthSession,
+    showToast,
+    openGuide,
+    startSpotlightTour,
+    hasSeenGuide,
+    markGuideSeen,
+  } = useUiStore();
   const [isKitchenMode, setIsKitchenMode] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Owner Form
-  const [ownerUsername, setOwnerUsername] = useState('Simri - Owner');
+  const [ownerUsername, setOwnerUsername] = useState('owner');
   const [ownerPassword, setOwnerPassword] = useState('truefresh2026');
   const [showOwnerPass, setShowOwnerPass] = useState(false);
 
   // Kitchen Form
-  const [kitchenUsername, setKitchenUsername] = useState('Tim Masak Dapur');
+  const [kitchenUsername, setKitchenUsername] = useState('kitchen');
   const [kitchenShift, setKitchenShift] = useState('Shift Subuh & Pagi WITA');
   const [kitchenPin, setKitchenPin] = useState('dapur2026');
 
   const handleSubmit = async (e: FormEvent, role: 'OWNER' | 'KITCHEN') => {
     e.preventDefault();
-    const name = role === 'OWNER' ? ownerUsername : kitchenUsername;
+    if (isSubmitting) return;
+
+    const username = (role === 'OWNER' ? ownerUsername : kitchenUsername).trim();
+    const password = role === 'OWNER' ? ownerPassword : kitchenPin;
+    setIsSubmitting(true);
+
     try {
-      await apiFetch('/api/v1/auth/login-sim', {
+      const authData = await apiFetch<AuthLoginResponse>('/api/v1/authentications', {
         method: 'POST',
-        body: JSON.stringify({ role, name }),
+        body: JSON.stringify({ username, password }),
       });
-      setActiveRole(role);
-      showToast(`Masuk sebagai ${name} (${role})`);
-      navigate(role === 'KITCHEN' ? '/kitchen' : '/');
-    } catch (err) {
-      showToast((err as Error).message);
+
+      setAuthSession({
+        accessToken: authData.accessToken,
+        refreshToken: authData.refreshToken,
+        user: authData.user,
+      });
+
+      showToast(`Masuk sebagai ${authData.user.fullname} (${authData.user.role})`);
+      navigate(authData.user.role === 'KITCHEN' ? '/kitchen' : '/');
+    } catch (jwtErr) {
+      // Fallback kompatibilitas mode prototipe bila memakai nama tampilan lama
+      try {
+        await apiFetch('/api/v1/auth/login-sim', {
+          method: 'POST',
+          body: JSON.stringify({ role, name: username }),
+        });
+        setActiveRole(role);
+        showToast(`Masuk mode prototipe sebagai ${username} (${role})`);
+        navigate(role === 'KITCHEN' ? '/kitchen' : '/');
+      } catch {
+        showToast((jwtErr as Error).message);
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -41,7 +80,7 @@ export function LoginPage() {
     <div className="login-stage">
       <header className="login-topbar">
         <div className="login-topbar-brand">
-          <span>True Fresh Catering Bali - Portal Akses Owner &amp; Dapur</span>
+          <span>True Fresh Catering Bali - Portal Akses Owner & Dapur</span>
         </div>
         <div className="login-topbar-actions">
           <button
@@ -60,14 +99,14 @@ export function LoginPage() {
             className="inline-flex items-center gap-1.5 rounded-full border border-[#047857] bg-[#ecfdf5] px-3 py-1 font-bold text-[#047857] transition hover:opacity-90"
           >
             <BookOpen className="h-3.5 w-3.5" />
-            <span>Panduan &amp; Tutorial</span>
+            <span>Panduan & Tutorial</span>
           </button>
           <button
             type="button"
             onClick={() => navigate('/')}
             className="px-1 font-semibold text-[#064e3b] underline underline-offset-4 hover:text-[#047857]"
           >
-            Lewati ke Dashboard &rarr;
+            Lewati ke Dashboard →
           </button>
         </div>
       </header>
@@ -117,7 +156,7 @@ export function LoginPage() {
                   value={ownerUsername}
                   onChange={(e) => setOwnerUsername(e.target.value)}
                 />
-                <label htmlFor="owner-user">Nama Pengelola</label>
+                <label htmlFor="owner-user">Username Owner</label>
                 <User className="field-icon h-4 w-4" />
               </div>
 
@@ -130,7 +169,7 @@ export function LoginPage() {
                   value={ownerPassword}
                   onChange={(e) => setOwnerPassword(e.target.value)}
                 />
-                <label htmlFor="owner-pass">Kata Sandi Simulasi</label>
+                <label htmlFor="owner-pass">Kata Sandi</label>
                 <button
                   type="button"
                   onClick={() => setShowOwnerPass((v) => !v)}
@@ -141,8 +180,13 @@ export function LoginPage() {
                 </button>
               </div>
 
-              <button type="submit" data-testid="btn-login-owner-submit" className="btn-submit-craft anim">
-                Buka Dashboard Owner
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                data-testid="btn-login-owner-submit"
+                className="btn-submit-craft anim"
+              >
+                {isSubmitting ? 'Memproses...' : 'Buka Dashboard Owner'}
               </button>
             </form>
 
@@ -202,7 +246,7 @@ export function LoginPage() {
                   value={kitchenUsername}
                   onChange={(e) => setKitchenUsername(e.target.value)}
                 />
-                <label htmlFor="kitchen-user">Petugas Dapur</label>
+                <label htmlFor="kitchen-user">Username Staf Dapur</label>
                 <UtensilsCrossed className="field-icon h-4 w-4" />
               </div>
 
@@ -227,12 +271,12 @@ export function LoginPage() {
                   value={kitchenPin}
                   onChange={(e) => setKitchenPin(e.target.value)}
                 />
-                <label htmlFor="kitchen-pin">Kode Akses Dapur</label>
+                <label htmlFor="kitchen-pin">Kata Sandi Dapur</label>
                 <KeyRound className="field-icon h-4 w-4" />
               </div>
 
-              <button type="submit" className="btn-submit-craft anim">
-                Masuk Layar Dapur
+              <button type="submit" disabled={isSubmitting} className="btn-submit-craft anim">
+                {isSubmitting ? 'Memproses...' : 'Masuk Layar Dapur'}
               </button>
             </form>
 

@@ -8,14 +8,17 @@ import {
   ClipboardList,
   LayoutDashboard,
   LogIn,
+  LogOut,
   MessageSquare,
   MessageSquarePlus,
   Moon,
   MousePointerClick,
   Printer,
   Sun,
+  UserCog,
   Wallet,
 } from 'lucide-react';
+import { apiFetch } from '../lib/apiClient';
 import { useUiStore, type ColorSchemePref } from '../stores/useUiStore';
 import { useWaPullSandboxStore } from '../stores/useWaPullSandboxStore';
 import { FloatingReviewDrawer } from './FloatingReviewDrawer';
@@ -35,6 +38,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/kitchen', label: 'Dapur', icon: ChefHat },
   { to: '/finance', label: 'Keuangan & OCR', icon: Wallet, ownerOnly: true },
   { to: '/analytics', label: 'Analitik DS', icon: BarChart3, ownerOnly: true },
+  { to: '/staff', label: 'Manajemen Staf', icon: UserCog, ownerOnly: true },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -43,6 +47,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const {
     activeRole,
     setActiveRole,
+    authUser,
+    refreshToken,
+    clearAuthSession,
+    showToast,
     colorScheme,
     setColorScheme,
     setReviewDrawerOpen,
@@ -54,7 +62,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pulledCount = useWaPullSandboxStore((s) => s.pulledOrders.length);
   const activeTransitionRef = useRef<{ skipTransition?: () => void; finished?: Promise<void> } | null>(null);
 
-  // Isolated Lenis Smooth Scroll (menghormati prefers-reduced-motion & dialog/table internal scroll)
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const lenis = new Lenis({
@@ -80,7 +87,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Rapid-Click Safe View Transition Navigation (modern-web-guidance + ECC 1.2)
   const navigateSmooth = (to: string) => {
     if (location.pathname === to) return;
     const doc = document as Document & {
@@ -111,6 +117,22 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   };
 
+  const handleLogout = async () => {
+    if (refreshToken) {
+      try {
+        await apiFetch('/api/v1/authentications', {
+          method: 'DELETE',
+          body: JSON.stringify({ refreshToken }),
+        });
+      } catch {
+        // tetap bersihkan sesi lokal walau token sudah kedaluwarsa
+      }
+    }
+    clearAuthSession();
+    showToast('Sesi login berhasil diakhiri');
+    navigateSmooth('/login');
+  };
+
   const cycleTheme = () => {
     const isCurrentlyDark =
       colorScheme === 'dark' ||
@@ -125,7 +147,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh flex flex-col">
       <RouteAutoRestoreGuard />
 
-      {/* Bilah Alat Review Internal Tim Capstone (Terpisah jelas dari modul web True Fresh Catering) */}
       <aside
         data-testid="capstone-internal-review-bar"
         aria-label="Alat Review Internal Tim Capstone"
@@ -190,7 +211,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               </span>
               <div>
                 <p className="font-serif text-sm font-bold leading-tight">True Fresh Catering</p>
-                <p className="text-[11px] text-[var(--ink-muted)]">Bali Ops · Prototipe Review Tim</p>
+                <p className="text-[11px] text-[var(--ink-muted)]">
+                  {authUser ? `${authUser.fullname} (${authUser.role})` : 'Bali Ops · Prototipe Review Tim'}
+                </p>
               </div>
             </button>
 
@@ -202,7 +225,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Quick Role Switcher (Keputusan /grill-me #2) */}
             <div
               role="group"
               aria-label="Quick Role Switcher"
@@ -265,14 +287,25 @@ export function AppShell({ children }: { children: ReactNode }) {
               {colorScheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
 
-            <button
-              type="button"
-              onClick={() => navigateSmooth('/login')}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--surface-step-1)] px-3 py-2 text-xs font-semibold hover:bg-[var(--surface-tint-emerald)]"
-            >
-              <LogIn className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">UI Login</span>
-            </button>
+            {authUser ? (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--surface-step-1)] px-3 py-2 text-xs font-semibold hover:bg-rose-500/15 hover:text-rose-400"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Keluar</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigateSmooth('/login')}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--surface-step-1)] px-3 py-2 text-xs font-semibold hover:bg-[var(--surface-tint-emerald)]"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">UI Login</span>
+              </button>
+            )}
           </div>
         </div>
 

@@ -1,18 +1,65 @@
 import { useUiStore } from '../stores/useUiStore';
 
-export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
-  const role = useUiStore.getState().activeRole;
-  const headers = new Headers(init?.headers ?? {});
-  headers.set('x-tf-role', role);
-  if (!(init?.body instanceof FormData) && init?.body && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json');
-  }
+async function tryRefreshAccessToken(): Promise<string | null> {
+  const { refreshToken, updateAccessToken, clearAuthSession } = useUiStore.getState();
+  if (!refreshToken) return null;
 
-  const res = await fetch(url, {
+  try {
+    const res = await fetch('/api/v1/authentications', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+      credentials: 'include',
+    });
+
+    const json = (await res.json().catch(() => ({}))) as {
+      success?: boolean;
+      data?: { accessToken?: string };
+    };
+
+    if (!res.ok || json.success === false || !json.data?.accessToken) {
+      clearAuthSession();
+      return null;
+    }
+
+    updateAccessToken(json.data.accessToken);
+    return json.data.accessToken;
+  } catch {
+    return null;
+  }
+}
+
+export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
+  const state = useUiStore.getState();
+  const buildHeaders = (token: string | null) => {
+    const headers = new Headers(init?.headers ?? {});
+    headers.set('x-tf-role', state.activeRole);
+    if (token && !headers.has('Authorization')) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+    if (!(init?.body instanceof FormData) && init?.body && !headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
+    return headers;
+  };
+
+  let res = await fetch(url, {
     ...init,
-    headers,
+    headers: buildHeaders(state.accessToken),
     credentials: 'include',
   });
+
+  // Auto-refresh JWT jika menerima 401 dan bukan endpoint /authentications
+  if (res.status === 401 && state.refreshToken && !url.includes('/api/v1/authentications')) {
+    const newAccessToken = await tryRefreshAccessToken();
+    if (newAccessToken) {
+      res = await fetch(url, {
+        ...init,
+        headers: buildHeaders(newAccessToken),
+        credentials: 'include',
+      });
+    }
+  }
 
   const json = (await res.json().catch(() => ({}))) as {
     success?: boolean;

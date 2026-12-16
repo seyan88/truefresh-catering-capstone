@@ -8,6 +8,7 @@ import { ThermalStudioPage } from './pages/ThermalStudioPage';
 import { KitchenPage } from './pages/KitchenPage';
 import { FinancePage } from './pages/FinancePage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
+import { StaffPage } from './pages/StaffPage';
 import { ReviewHubPage } from './pages/ReviewHubPage';
 import { RouteAutoRestoreGuard } from './components/RouteAutoRestoreGuard';
 import { InteractiveGuideTour } from './components/InteractiveGuideTour';
@@ -47,6 +48,7 @@ export function App() {
                   <Route path="/kitchen" element={<KitchenPage />} />
                   <Route path="/finance" element={<FinancePage />} />
                   <Route path="/analytics" element={<AnalyticsPage />} />
+                  <Route path="/staff" element={<StaffPage />} />
                   <Route path="/review-hub" element={<ReviewHubPage />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>

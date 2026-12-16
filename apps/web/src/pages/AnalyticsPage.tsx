@@ -4,6 +4,77 @@ import { Activity, BarChart3, Layers, PieChart, TrendingUp, Users } from 'lucide
 import { apiFetch, formatIdr } from '../lib/apiClient';
 import { ApiContractDialog } from '../components/ApiContractDialog';
 
+interface PaymentSlice {
+  label: string;
+  dateRange: string;
+  amountIdr: number;
+  sharePct: number;
+}
+
+interface PaymentWindow {
+  days: number;
+  fromDate: string;
+  toDate: string;
+  customerPayments: {
+    totalIdr: number;
+    slices: PaymentSlice[];
+  };
+  marketExpenses: {
+    totalIdr: number;
+    slices: PaymentSlice[];
+  };
+}
+
+interface DsChartsData {
+  packageCompositionWeekly: {
+    note: string;
+    weeks: Array<{
+      weekStart: string;
+      weekLabel: string;
+      totalPortions: number;
+      packages: Array<{
+        packageName: string;
+        portions: number;
+        sharePct: number;
+      }>;
+    }>;
+  };
+  dailyProductionLoad: {
+    weekCount: number;
+    busiestDay: string | null;
+    lightestDay: string | null;
+    byDay: Array<{
+      day: string;
+      totalPortions: number;
+      avgPortions: number;
+    }>;
+    weeklySeries: Array<{
+      weekStart: string;
+      weekLabel: string;
+      totalPortions: number;
+      byDay: Record<string, number>;
+    }>;
+  };
+  weeklyRetention: {
+    weeks: Array<{
+      weekStart: string;
+      weekLabel: string;
+      lanjut: number;
+      baru: number;
+      kembali: number;
+      aktifTotal: number;
+      jedaOff: number;
+      belumLanjut: number;
+    }>;
+  };
+  paymentContribution: {
+    activePeriodDays: number;
+    anchorDate: string;
+    window7: PaymentWindow;
+    window30: PaymentWindow;
+  };
+}
+
 interface AnalyticsOverview {
   range: { from: string; to: string };
   packageMargins: Array<{
@@ -22,96 +93,130 @@ interface AnalyticsOverview {
     unit: string;
     lastUnitPriceIdr: number;
   }>;
+  dsCharts?: DsChartsData;
 }
 
-// 1. Data Pie Chart Pengeluaran/Pembayaran (Sesuai sheet 'pengeluaran mingguan dan bulana' Excel)
-const PAYMENT_BREAKDOWN = {
-  // Mode (7): Rincian Mingguan dalam bulan terpilih (Januari = Rp 36.015.000)
-  7: [
-    { label: 'Minggu 1', amount: 20831000, pct: 57.8, color: '#22c55e' },
-    { label: 'Minggu 2', amount: 5066000, pct: 14.1, color: '#3b82f6' },
-    { label: 'Minggu 3', amount: 2202000, pct: 6.1, color: '#f59e0b' },
-    { label: 'Minggu 4', amount: 7756000, pct: 21.5, color: '#a855f7' },
-    { label: 'Minggu 5', amount: 160000, pct: 0.5, color: '#ec4899' },
-  ],
-  // Mode (30): 12 Bulan Jan - Dec (Total Rp 254.333.000 persis seperti Excel)
-  30: [
-    { label: 'Jan', amount: 36015000, pct: 14.16, color: '#3b82f6' },
-    { label: 'Feb', amount: 32900000, pct: 12.94, color: '#ef4444' },
-    { label: 'Mar', amount: 25659000, pct: 10.09, color: '#84cc16' },
-    { label: 'Apr', amount: 24817000, pct: 9.76, color: '#8b5cf6' },
-    { label: 'May', amount: 28039000, pct: 11.02, color: '#06b6d4' },
-    { label: 'Jun', amount: 27012000, pct: 10.62, color: '#f97316' },
-    { label: 'Jul', amount: 12595000, pct: 4.95, color: '#1d4ed8' },
-    { label: 'Aug', amount: 17656000, pct: 6.94, color: '#991b1b' },
-    { label: 'Sep', amount: 15097000, pct: 5.94, color: '#4d7c0f' },
-    { label: 'Oct', amount: 12672000, pct: 4.98, color: '#5b21b6' },
-    { label: 'Nov', amount: 16478000, pct: 6.48, color: '#0f766e' },
-    { label: 'Dec', amount: 5393000, pct: 2.12, color: '#b45309' },
-  ],
+const SLICE_COLORS = [
+  '#22c55e',
+  '#3b82f6',
+  '#f59e0b',
+  '#a855f7',
+  '#ec4899',
+  '#06b6d4',
+  '#f97316',
+  '#84cc16',
+];
+
+const DAY_CONFIG: Array<{ day: string; color: string }> = [
+  { day: 'Senin', color: '#3b82f6' },
+  { day: 'Selasa', color: '#ef4444' },
+  { day: 'Rabu', color: '#84cc16' },
+  { day: 'Kamis', color: '#a855f7' },
+  { day: 'Jumat', color: '#06b6d4' },
+  { day: 'Sabtu', color: '#f97316' },
+];
+
+const PACKAGE_COLOR_MAP: Record<string, string> = {
+  'Nasi kotak': '#22c55e',
+  'Paket Keluarga': '#f59e0b',
+  'Paket Super Hemat': '#3b82f6',
 };
 
-// 2. Data Tren Komposisi Paket (Versi Batang Vertikal Jan - Des yang disetujui ketua tim)
-const PACKAGE_COMPOSITION = [
-  { period: 'Jan', nasiKotak: 40.3, keluarga: 25.1, superHemat: 34.6 },
-  { period: 'Feb', nasiKotak: 28.1, keluarga: 29.2, superHemat: 42.7 },
-  { period: 'Mar', nasiKotak: 45.6, keluarga: 32.0, superHemat: 22.4 },
-  { period: 'Apr', nasiKotak: 48.6, keluarga: 19.4, superHemat: 32.0 },
-  { period: 'Mei', nasiKotak: 52.9, keluarga: 27.2, superHemat: 19.9 },
-  { period: 'Jun', nasiKotak: 48.7, keluarga: 30.9, superHemat: 20.4 },
-  { period: 'Jul', nasiKotak: 47.1, keluarga: 43.4, superHemat: 9.5 },
-  { period: 'Agu', nasiKotak: 35.1, keluarga: 42.9, superHemat: 22.0 },
-  { period: 'Sep', nasiKotak: 39.5, keluarga: 28.4, superHemat: 32.1 },
-  { period: 'Okt', nasiKotak: 24.3, keluarga: 31.4, superHemat: 44.3 },
-  { period: 'Nov', nasiKotak: 20.8, keluarga: 36.6, superHemat: 42.6 },
-  { period: 'Des', nasiKotak: 4.2, keluarga: 42.1, superHemat: 53.7 },
-];
+const FALLBACK_PKG_COLORS = ['#22c55e', '#f59e0b', '#3b82f6', '#a855f7', '#06b6d4'];
 
-// 3. Data Tren Beban Produksi per Hari Jan - Dec (Sesuai sheet 'beban produksi' Excel)
-const MONTHS_AXIS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-const DAILY_SERIES = [
-  { day: 'Senin', color: '#3b82f6', values: [215, 252, 252, 248, 193, 164, 104, 145, 129, 92, 142, 28] },
-  { day: 'Selasa', color: '#ef4444', values: [260, 244, 261, 273, 205, 164, 113, 105, 172, 100, 117, 56] },
-  { day: 'Rabu', color: '#84cc16', values: [280, 252, 208, 326, 157, 163, 144, 139, 170, 111, 121, 63] },
-  { day: 'Kamis', color: '#a855f7', values: [272, 273, 179, 324, 156, 171, 131, 143, 141, 142, 128, 64] },
-  { day: 'Jumat', color: '#06b6d4', values: [218, 272, 172, 224, 201, 162, 135, 138, 135, 127, 131, 59] },
-  { day: 'Sabtu', color: '#f97316', values: [144, 123, 102, 117, 114, 84, 65, 94, 60, 74, 63, 41] },
-];
+function getPackageColor(packageName: string, index: number): string {
+  const exact = PACKAGE_COLOR_MAP[packageName];
+  if (exact) return exact;
+  const lower = packageName.toLowerCase();
+  if (lower.includes('nasi kotak')) return '#22c55e';
+  if (lower.includes('keluarga')) return '#f59e0b';
+  if (lower.includes('super hemat')) return '#3b82f6';
+  return FALLBACK_PKG_COLORS[index % FALLBACK_PKG_COLORS.length];
+}
 
 export function AnalyticsPage() {
   const [from, setFrom] = useState('2026-01-01');
   const [to, setTo] = useState('2026-12-31');
   const [piePeriod, setPiePeriod] = useState<7 | 30>(30);
+  const [pieCategory, setPieCategory] = useState<'income' | 'expense'>('income');
 
-  const { data } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['analytics', 'overview', from, to],
-    queryFn: () => apiFetch<AnalyticsOverview>(`/api/v1/analytics/overview?from=${from}&to=${to}`),
+    queryFn: () =>
+      apiFetch<AnalyticsOverview>(
+        `/api/v1/analytics/overview?from=${from}&to=${to}&periodDays=${piePeriod}`
+      ),
   });
 
   const maxRev = Math.max(1, ...(data?.packageMargins.map((p) => p.revenueIdr) ?? [1]));
 
-  // Kalkulasi Pie Chart SVG (Besar di atas, legend di bawah)
-  const activePieSlices = PAYMENT_BREAKDOWN[piePeriod];
-  const totalPieAmount = activePieSlices.reduce((acc, item) => acc + item.amount, 0);
+  // 1. Data Dinamis Pie Chart (Pemasukan vs Pengeluaran, 7 Hari vs 30 Hari)
+  const paymentContribution = data?.dsCharts?.paymentContribution;
+  const selectedWindow =
+    piePeriod === 7 ? paymentContribution?.window7 : paymentContribution?.window30;
+  const activePaymentGroup =
+    pieCategory === 'income'
+      ? selectedWindow?.customerPayments
+      : selectedWindow?.marketExpenses;
+  const activePieSlices = activePaymentGroup?.slices ?? [];
+  const totalPieAmount = activePaymentGroup?.totalIdr ?? 0;
+
   const radius = 78;
   const circumference = 2 * Math.PI * radius;
   let cumulativePct = 0;
 
-  // Kalkulasi Multi-Line Chart Beban Produksi (Sumbu X: Jan - Dec, Sumbu Y: 0 - 350)
-  const svgWidth = 540;
-  const svgHeight = 230;
-  const padLeft = 36;
-  const padRight = 18;
-  const padTop = 18;
-  const padBottom = 28;
-  const maxY = 350;
+  // 2. Data Dinamis Multi-Line Beban Produksi
+  const prodLoad = data?.dsCharts?.dailyProductionLoad;
+  const weeklySeries = prodLoad?.weeklySeries ?? [];
+  const byDaySummary = prodLoad?.byDay ?? [];
+  const totalAllPortions = byDaySummary.reduce((acc, item) => acc + item.totalPortions, 0);
 
-  const getX = (monthIdx: number) =>
-    padLeft + (monthIdx * (svgWidth - padLeft - padRight)) / (MONTHS_AXIS.length - 1);
+  const busiestInfo = byDaySummary.find((d) => d.day === prodLoad?.busiestDay);
+  const lightestInfo = byDaySummary.find((d) => d.day === prodLoad?.lightestDay);
+
+  const allDailyValues = weeklySeries.flatMap((week) =>
+    DAY_CONFIG.map((cfg) => week.byDay[cfg.day] ?? 0)
+  );
+  const rawMaxDaily = Math.max(10, ...allDailyValues);
+  const stepUnit = rawMaxDaily <= 50 ? 10 : rawMaxDaily <= 150 ? 25 : 50;
+  const maxY = Math.ceil(rawMaxDaily / stepUnit) * stepUnit;
+  const yTicks = Array.from({ length: 6 }, (_, idx) => Math.round((maxY / 5) * idx));
+
+  const svgWidth = 560;
+  const svgHeight = 235;
+  const padLeft = 38;
+  const padRight = 22;
+  const padTop = 18;
+  const padBottom = 34;
+
+  const getX = (weekIdx: number) => {
+    if (weeklySeries.length <= 1) {
+      return padLeft + (svgWidth - padLeft - padRight) / 2;
+    }
+    return (
+      padLeft +
+      (weekIdx * (svgWidth - padLeft - padRight)) / Math.max(1, weeklySeries.length - 1)
+    );
+  };
 
   const getY = (val: number) =>
-    svgHeight - padBottom - (val / maxY) * (svgHeight - padTop - padBottom);
+    svgHeight - padBottom - (val / Math.max(1, maxY)) * (svgHeight - padTop - padBottom);
+
+  const xLabelStep = Math.max(1, Math.ceil(weeklySeries.length / 6));
+
+  // 3. Data Dinamis 100% Stacked Bar Komposisi Paket
+  const pkgComposition = data?.dsCharts?.packageCompositionWeekly;
+  const compositionWeeks = pkgComposition?.weeks ?? [];
+  const uniquePackageNames = Array.from(
+    new Set(compositionWeeks.flatMap((w) => w.packages.map((p) => p.packageName)))
+  );
+
+  // 4. Data Dinamis Grafik Retensi & Pola OFF Mingguan
+  const retentionWeeks = data?.dsCharts?.weeklyRetention?.weeks ?? [];
+  const maxRetentionTotal = Math.max(
+    1,
+    ...retentionWeeks.map((w) => w.lanjut + w.baru + w.kembali + w.jedaOff + w.belumLanjut)
+  );
 
   return (
     <div className="space-y-6">
@@ -140,119 +245,181 @@ export function AnalyticsPage() {
         </div>
       </div>
 
-      {/* BARIS 1: PIE CHART PEMBAYARAN (7 / 30) & MULTI-LINE CHART BEBAN PRODUKSI */}
+      {/* BARIS 1: PIE CHART PEMASUKAN/PENGELUARAN (7 HARI / 30 HARI) & MULTI-LINE BEBAN PRODUKSI */}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* 1. Pie Chart Kontribusi Pembayaran */}
+        {/* 1. Pie Chart Kontribusi Pemasukan vs Pengeluaran */}
         <div className="tone-panel flex flex-col justify-between border border-[var(--divider-soft)] p-6 lg:col-span-5">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <PieChart className="h-5 w-5 text-[var(--accent-pandan)]" />
-              <div>
-                <h2 className="font-serif text-xl font-bold">Kontribusi Pembayaran</h2>
-                <p className="text-xs text-[var(--ink-muted)]">
-                  {piePeriod === 7 ? 'Proporsi Mingguan (Bulan Terpilih)' : 'Proporsi Bulanan (Jan – Dec)'}
-                </p>
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <PieChart className="h-5 w-5 shrink-0 text-[var(--accent-pandan)]" />
+                <div>
+                  <h2 className="font-serif text-xl font-bold">
+                    {pieCategory === 'income' ? 'Kontribusi Pemasukan' : 'Kontribusi Pengeluaran'}
+                  </h2>
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    {selectedWindow
+                      ? `${piePeriod} Hari Terakhir (${selectedWindow.fromDate} s.d. ${selectedWindow.toDate})`
+                      : piePeriod === 7
+                        ? 'Proporsi Harian (7 Hari Terakhir)'
+                        : 'Proporsi Mingguan (30 Hari Terakhir)'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Tombol Filter 7 Hari dan 30 Hari */}
+              <div
+                role="group"
+                aria-label="Filter Periode Hari"
+                className="inline-flex rounded-xl border border-[var(--divider-soft)] bg-[var(--surface-step-1)] p-1"
+              >
+                <button
+                  type="button"
+                  aria-pressed={piePeriod === 7}
+                  onClick={() => setPiePeriod(7)}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                    piePeriod === 7
+                      ? 'bg-[var(--accent-pandan)] text-[var(--accent-pandan-ink)] shadow-sm'
+                      : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                  }`}
+                >
+                  7 Hari
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={piePeriod === 30}
+                  onClick={() => setPiePeriod(30)}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                    piePeriod === 30
+                      ? 'bg-[var(--accent-pandan)] text-[var(--accent-pandan-ink)] shadow-sm'
+                      : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                  }`}
+                >
+                  30 Hari
+                </button>
               </div>
             </div>
 
-            {/* Tombol Filter (7) dan (30) */}
+            {/* Tab Pemilih Pemasukan vs Pengeluaran */}
             <div
               role="group"
-              aria-label="Filter Periode Pembayaran"
-              className="inline-flex rounded-xl border border-[var(--divider-soft)] bg-[var(--surface-step-1)] p-1"
+              aria-label="Pilih Kategori Arus Kas"
+              className="grid grid-cols-2 rounded-xl border border-[var(--divider-soft)] bg-[var(--surface-step-1)] p-1"
             >
               <button
                 type="button"
-                onClick={() => setPiePeriod(7)}
-                className={`rounded-lg px-3 py-1 text-xs font-bold transition ${
-                  piePeriod === 7
-                    ? 'bg-[var(--accent-pandan)] text-black shadow-sm'
-                    : 'text-[var(--ink-muted)] hover:text-white'
+                aria-pressed={pieCategory === 'income'}
+                onClick={() => setPieCategory('income')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  pieCategory === 'income'
+                    ? 'bg-[var(--accent-pandan)] text-[var(--accent-pandan-ink)] shadow-sm'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                 }`}
               >
-                7
+                Pemasukan Pelanggan
               </button>
               <button
                 type="button"
-                onClick={() => setPiePeriod(30)}
-                className={`rounded-lg px-3 py-1 text-xs font-bold transition ${
-                  piePeriod === 30
-                    ? 'bg-[var(--accent-pandan)] text-black shadow-sm'
-                    : 'text-[var(--ink-muted)] hover:text-white'
+                aria-pressed={pieCategory === 'expense'}
+                onClick={() => setPieCategory('expense')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  pieCategory === 'expense'
+                    ? 'bg-[var(--accent-pandan)] text-[var(--accent-pandan-ink)] shadow-sm'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                 }`}
               >
-                30
+                Belanja Pasar
               </button>
             </div>
           </div>
 
-          {/* Pie Chart besar di atas sendiri */}
-          <div className="my-3 flex flex-col items-center">
-            <div className="relative flex h-56 w-56 items-center justify-center">
-              <svg viewBox="0 0 200 200" className="h-full w-full -rotate-90">
-                <circle
-                  cx="100"
-                  cy="100"
-                  r={radius}
-                  fill="transparent"
-                  stroke="var(--surface-step-1)"
-                  strokeWidth="26"
-                />
-                {activePieSlices.map((slice) => {
-                  const strokeDasharray = `${(slice.pct / 100) * circumference} ${circumference}`;
-                  const strokeDashoffset = -((cumulativePct / 100) * circumference);
-                  cumulativePct += slice.pct;
-
-                  if (slice.pct <= 0) return null;
-                  return (
+          {isLoading ? (
+            <div className="my-12 text-center text-xs text-[var(--ink-muted)]">
+              Memuat proporsi {pieCategory === 'income' ? 'pemasukan' : 'pengeluaran'}...
+            </div>
+          ) : activePieSlices.length === 0 || totalPieAmount <= 0 ? (
+            <div className="my-10 rounded-xl border border-dashed border-[var(--divider-soft)] p-6 text-center text-xs text-[var(--ink-muted)]">
+              Belum ada data {pieCategory === 'income' ? 'pemasukan pelanggan' : 'belanja pasar'} pada
+              jendela {piePeriod} hari terakhir.
+            </div>
+          ) : (
+            <>
+              {/* Pie Chart SVG */}
+              <div className="my-3 flex flex-col items-center">
+                <div className="relative flex h-52 w-52 items-center justify-center">
+                  <svg viewBox="0 0 200 200" className="h-full w-full -rotate-90">
                     <circle
-                      key={slice.label}
                       cx="100"
                       cy="100"
                       r={radius}
                       fill="transparent"
-                      stroke={slice.color}
+                      stroke="var(--surface-step-1)"
                       strokeWidth="26"
-                      strokeDasharray={strokeDasharray}
-                      strokeDashoffset={strokeDashoffset}
                     />
+                    {activePieSlices.map((slice, idx) => {
+                      const sliceColor = SLICE_COLORS[idx % SLICE_COLORS.length];
+                      const strokeDasharray = `${(slice.sharePct / 100) * circumference} ${circumference}`;
+                      const strokeDashoffset = -((cumulativePct / 100) * circumference);
+                      cumulativePct += slice.sharePct;
+
+                      if (slice.sharePct <= 0) return null;
+                      return (
+                        <circle
+                          key={`${slice.label}-${slice.dateRange}`}
+                          cx="100"
+                          cy="100"
+                          r={radius}
+                          fill="transparent"
+                          stroke={sliceColor}
+                          strokeWidth="26"
+                          strokeDasharray={strokeDasharray}
+                          strokeDashoffset={strokeDashoffset}
+                        >
+                          <title>
+                            {slice.label}: {formatIdr(slice.amountIdr)} ({slice.sharePct.toFixed(1)}%)
+                          </title>
+                        </circle>
+                      );
+                    })}
+                  </svg>
+                  <div className="absolute text-center">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                      Total {piePeriod}H
+                    </span>
+                    <span className="font-mono text-xs font-bold">{formatIdr(totalPieAmount)}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Penjelasan warna di bawah Pie Chart */}
+              <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                {activePieSlices.map((slice, idx) => {
+                  const sliceColor = SLICE_COLORS[idx % SLICE_COLORS.length];
+                  return (
+                    <div
+                      key={`${slice.label}-${slice.dateRange}`}
+                      title={`${slice.label}: ${formatIdr(slice.amountIdr)}`}
+                      className="tone-band flex items-center justify-between gap-2 px-2.5 py-1.5 text-[11px]"
+                    >
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: sliceColor }}
+                        />
+                        <span className="truncate font-bold">{slice.label}</span>
+                      </div>
+                      <span className="shrink-0 font-mono text-[10px] text-[var(--ink-muted)]">
+                        {slice.sharePct.toFixed(1)}%
+                      </span>
+                    </div>
                   );
                 })}
-              </svg>
-              <div className="absolute text-center">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
-                  Grand Total
-                </span>
-                <span className="font-mono text-xs font-bold">
-                  {formatIdr(totalPieAmount)}
-                </span>
               </div>
-            </div>
-          </div>
-
-          {/* Penjelasan warna di bawah Pie Chart */}
-          <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-            {activePieSlices.map((slice) => (
-              <div
-                key={slice.label}
-                className="tone-band flex items-center justify-between px-2.5 py-1.5 text-[11px]"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: slice.color }}
-                  />
-                  <span className="font-bold">{slice.label}</span>
-                </div>
-                <span className="font-mono text-[10px] text-[var(--ink-muted)]">
-                  {slice.pct.toFixed(1)}%
-                </span>
-              </div>
-            ))}
-          </div>
+            </>
+          )}
         </div>
 
-        {/* 2. Multi-Line Chart Tren Beban Produksi per Hari (Jan - Dec, Senin - Sabtu) */}
+        {/* 2. Multi-Line Chart Tren Beban Produksi per Hari */}
         <div className="tone-panel flex flex-col justify-between border border-[var(--divider-soft)] p-6 lg:col-span-7">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -260,158 +427,328 @@ export function AnalyticsPage() {
               <div>
                 <h2 className="font-serif text-xl font-bold">Tren Beban Produksi per Hari</h2>
                 <p className="text-xs text-[var(--ink-muted)]">
-                  Total porsi per hari (Senin – Sabtu) sepanjang Januari – Desember
+                  Porsi harian (Senin – Sabtu) dalam {prodLoad?.weekCount ?? weeklySeries.length}{' '}
+                  minggu pada rentang terpilih
                 </p>
               </div>
             </div>
-            <span className="rounded-full bg-[var(--surface-tint-emerald)] px-3 py-1 text-xs font-bold text-[var(--accent-pandan)]">
-              Total: 11.347 Porsi
+            <span className="rounded-full bg-[var(--surface-tint-emerald)] px-3 py-1 text-xs font-bold text-[var(--accent-pandan-ink)]">
+              Total: {totalAllPortions.toLocaleString('id-ID')} Porsi
             </span>
           </div>
 
           {/* Legend 6 Hari */}
           <div className="mb-2 flex flex-wrap items-center gap-3 text-xs font-semibold">
-            {DAILY_SERIES.map((s) => (
-              <span key={s.day} className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: s.color }} />
-                {s.day}
-              </span>
-            ))}
+            {DAY_CONFIG.map((cfg) => {
+              const dayStat = byDaySummary.find((d) => d.day === cfg.day);
+              return (
+                <span key={cfg.day} className="flex items-center gap-1.5">
+                  <span
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={{ backgroundColor: cfg.color }}
+                  />
+                  {cfg.day}
+                  {dayStat ? (
+                    <span className="font-mono text-[10px] text-[var(--ink-muted)]">
+                      ({dayStat.totalPortions})
+                    </span>
+                  ) : null}
+                </span>
+              );
+            })}
           </div>
 
-          <div className="my-auto w-full overflow-x-auto">
-            <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-full min-w-[440px]">
-              {/* Grid Y (0 - 350) */}
-              {[0, 50, 100, 150, 200, 250, 300, 350].map((tick) => {
-                const y = getY(tick);
-                return (
-                  <g key={tick}>
-                    <line
-                      x1={padLeft}
-                      y1={y}
-                      x2={svgWidth - padRight}
-                      y2={y}
-                      stroke="var(--divider-soft)"
-                      strokeDasharray={tick === 0 ? undefined : '3 3'}
-                      strokeWidth="1"
-                    />
-                    <text
-                      x={padLeft - 6}
-                      y={y + 3}
-                      textAnchor="end"
-                      fill="var(--ink-muted)"
-                      className="font-mono text-[9px]"
-                    >
-                      {tick}
-                    </text>
-                  </g>
-                );
-              })}
-
-              {/* 6 Garis Hari (Senin - Sabtu) */}
-              {DAILY_SERIES.map((series) => {
-                const points = series.values
-                  .map((val, idx) => `${getX(idx)},${getY(val)}`)
-                  .join(' ');
-                return (
-                  <g key={series.day}>
-                    <polyline
-                      fill="none"
-                      stroke={series.color}
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      points={points}
-                    />
-                    {series.values.map((val, idx) => (
-                      <circle
-                        key={`${series.day}-${idx}`}
-                        cx={getX(idx)}
-                        cy={getY(val)}
-                        r="2.5"
-                        fill={series.color}
+          {isLoading ? (
+            <div className="my-12 text-center text-xs text-[var(--ink-muted)]">
+              Memuat data beban produksi...
+            </div>
+          ) : weeklySeries.length === 0 ? (
+            <div className="my-10 rounded-xl border border-dashed border-[var(--divider-soft)] p-6 text-center text-xs text-[var(--ink-muted)]">
+              Belum ada data produksi harian pada rentang tanggal {from} s.d. {to}.
+            </div>
+          ) : (
+            <div className="my-auto w-full overflow-x-auto">
+              <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-full min-w-[440px]">
+                {/* Grid Y Dinamis */}
+                {yTicks.map((tick) => {
+                  const y = getY(tick);
+                  return (
+                    <g key={tick}>
+                      <line
+                        x1={padLeft}
+                        y1={y}
+                        x2={svgWidth - padRight}
+                        y2={y}
+                        stroke="var(--divider-soft)"
+                        strokeDasharray={tick === 0 ? undefined : '3 3'}
+                        strokeWidth="1"
                       />
-                    ))}
-                  </g>
-                );
-              })}
+                      <text
+                        x={padLeft - 6}
+                        y={y + 3}
+                        textAnchor="end"
+                        fill="var(--ink-muted)"
+                        className="font-mono text-[9px]"
+                      >
+                        {tick}
+                      </text>
+                    </g>
+                  );
+                })}
 
-              {/* Label Bulan Sumbu X */}
-              {MONTHS_AXIS.map((m, idx) => (
-                <text
-                  key={m}
-                  x={getX(idx)}
-                  y={svgHeight - 8}
-                  textAnchor="middle"
-                  fill="var(--ink-muted)"
-                  className="text-[10px] font-semibold"
-                >
-                  {m}
-                </text>
-              ))}
-            </svg>
-          </div>
+                {/* 6 Garis Hari (Senin - Sabtu) */}
+                {DAY_CONFIG.map((cfg) => {
+                  const points = weeklySeries
+                    .map((week, idx) => `${getX(idx)},${getY(week.byDay[cfg.day] ?? 0)}`)
+                    .join(' ');
+                  return (
+                    <g key={cfg.day}>
+                      {weeklySeries.length > 1 && (
+                        <polyline
+                          fill="none"
+                          stroke={cfg.color}
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          points={points}
+                        />
+                      )}
+                      {weeklySeries.map((week, idx) => {
+                        const val = week.byDay[cfg.day] ?? 0;
+                        return (
+                          <circle
+                            key={`${cfg.day}-${week.weekStart}`}
+                            cx={getX(idx)}
+                            cy={getY(val)}
+                            r={weeklySeries.length === 1 ? '4.5' : '3'}
+                            fill={cfg.color}
+                          >
+                            <title>
+                              {cfg.day} ({week.weekLabel}): {val} porsi
+                            </title>
+                          </circle>
+                        );
+                      })}
+                    </g>
+                  );
+                })}
+
+                {/* Label Minggu Berbahasa Indonesia Sumbu X */}
+                {weeklySeries.map((week, idx) => {
+                  const showLabel =
+                    weeklySeries.length <= 8 ||
+                    idx % xLabelStep === 0 ||
+                    idx === weeklySeries.length - 1;
+                  if (!showLabel) return null;
+                  return (
+                    <text
+                      key={week.weekStart}
+                      x={getX(idx)}
+                      y={svgHeight - 10}
+                      textAnchor="middle"
+                      fill="var(--ink-muted)"
+                      className="text-[9px] font-semibold"
+                    >
+                      {week.weekLabel}
+                    </text>
+                  );
+                })}
+              </svg>
+            </div>
+          )}
+
           <p className="mt-2 text-[11px] text-[var(--ink-muted)]">
-            *Puncak produksi tertinggi terjadi pada Rabu (2.134 porsi) & Kamis (2.124 porsi), sedangkan Sabtu paling longgar (1.081 porsi).
+            {busiestInfo && lightestInfo
+              ? `*Puncak beban produksi pada hari ${busiestInfo.day} (${busiestInfo.totalPortions.toLocaleString('id-ID')} porsi, rata-rata ${busiestInfo.avgPortions} porsi/minggu), sedangkan hari paling longgar adalah ${lightestInfo.day} (${lightestInfo.totalPortions.toLocaleString('id-ID')} porsi).`
+              : '*Ringkasan hari terpadat dan terlonggar akan muncul otomatis saat data produksi tersedia.'}
           </p>
         </div>
       </section>
 
-      {/* BARIS 2: 100% STACKED BAR CHART VERTIKAL (VERSI YANG DISETUJUI KETUA TIM) */}
+      {/* BARIS 2A: 100% STACKED BAR CHART VERTIKAL KOMPOSISI PAKET */}
       <section className="tone-panel border border-[var(--divider-soft)] p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Layers className="h-5 w-5 text-[var(--accent-pandan)]" />
             <div>
-              <h2 className="font-serif text-xl font-bold">Tren Komposisi Paket (100% Stacked Bar)</h2>
+              <h2 className="font-serif text-xl font-bold">
+                Tren Komposisi Paket (100% Stacked Bar)
+              </h2>
               <p className="text-xs text-[var(--ink-muted)]">
-                Porsi relatif tiap paket per periode — menunjukkan popularitas preferensi pelanggan, bukan margin keuntungan.
+                {pkgComposition?.note ??
+                  'Menunjukkan popularitas relatif per paket berdasarkan porsi terjual, bukan keuntungan.'}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-4 text-xs font-semibold">
+            {(uniquePackageNames.length > 0
+              ? uniquePackageNames
+              : ['Nasi kotak', 'Paket Keluarga', 'Paket Super Hemat']
+            ).map((pkgName, idx) => (
+              <span key={pkgName} className="flex items-center gap-1.5">
+                <span
+                  className="h-3 w-3 rounded-sm"
+                  style={{ backgroundColor: getPackageColor(pkgName, idx) }}
+                />
+                {pkgName}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {isLoading ? (
+          <div className="py-10 text-center text-xs text-[var(--ink-muted)]">
+            Memuat tren komposisi paket...
+          </div>
+        ) : compositionWeeks.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[var(--divider-soft)] p-6 text-center text-xs text-[var(--ink-muted)]">
+            Belum ada data komposisi paket pada rentang tanggal {from} s.d. {to}.
+          </div>
+        ) : (
+          <div className="overflow-x-auto pt-3">
+            <div className="flex min-w-max items-end justify-around gap-3 px-2">
+              {compositionWeeks.map((week) => {
+                const tooltipText = `${week.weekLabel} (${week.totalPortions} porsi): ${week.packages
+                  .map((p) => `${p.packageName} ${p.sharePct}% (${p.portions})`)
+                  .join(' | ')}`;
+
+                return (
+                  <div
+                    key={week.weekStart}
+                    className="flex min-w-[54px] flex-col items-center gap-1.5"
+                  >
+                    <div
+                      title={tooltipText}
+                      className="flex h-44 w-9 flex-col-reverse overflow-hidden rounded-lg border border-[var(--divider-soft)] bg-[var(--surface-step-1)]"
+                    >
+                      {week.packages.map((pkg, idx) => (
+                        <div
+                          key={pkg.packageName}
+                          style={{
+                            height: `${pkg.sharePct}%`,
+                            backgroundColor: getPackageColor(pkg.packageName, idx),
+                          }}
+                          className="w-full transition-all"
+                        />
+                      ))}
+                    </div>
+                    <span className="text-center text-[10px] font-bold text-[var(--ink-muted)]">
+                      {week.weekLabel}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* BARIS 2B: STACKED BAR RETENSI & POLA OFF MINGGUAN (GRAFIK KE-4 DS) */}
+      <section className="tone-panel border border-[var(--divider-soft)] p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Users className="h-5 w-5 text-[var(--accent-pandan)]" />
+            <div>
+              <h2 className="font-serif text-xl font-bold">
+                Retensi Pelanggan & Pola OFF Mingguan
+              </h2>
+              <p className="text-xs text-[var(--ink-muted)]">
+                Status kelanjutan pelanggan tiap minggu: Lanjut, Baru, Kembali, Jeda OFF, dan Belum
+                Lanjut.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
             <span className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-sm bg-[#22c55e]" /> Nasi Kotak
+              <span className="h-3 w-3 rounded-sm bg-[#22c55e]" /> Lanjut
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-sm bg-[#f59e0b]" /> Paket Keluarga
+              <span className="h-3 w-3 rounded-sm bg-[#3b82f6]" /> Baru
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-sm bg-[#3b82f6]" /> Paket Super Hemat
+              <span className="h-3 w-3 rounded-sm bg-[#06b6d4]" /> Kembali
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-sm bg-[#f59e0b]" /> Jeda OFF
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-sm bg-[#ef4444]" /> Belum Lanjut
             </span>
           </div>
         </div>
 
-        <div className="grid grid-cols-12 items-end gap-2 pt-4 sm:gap-3">
-          {PACKAGE_COMPOSITION.map((row) => (
-            <div key={row.period} className="flex flex-col items-center gap-1.5">
-              <div
-                title={`${row.period}: Nasi Kotak ${row.nasiKotak}% | Keluarga ${row.keluarga}% | Super Hemat ${row.superHemat}%`}
-                className="flex h-44 w-full max-w-[36px] flex-col overflow-hidden rounded-lg border border-[var(--divider-soft)]"
-              >
-                <div
-                  style={{ height: `${row.superHemat}%` }}
-                  className="w-full bg-[#3b82f6] transition-all"
-                />
-                <div
-                  style={{ height: `${row.keluarga}%` }}
-                  className="w-full bg-[#f59e0b] transition-all"
-                />
-                <div
-                  style={{ height: `${row.nasiKotak}%` }}
-                  className="w-full bg-[#22c55e] transition-all"
-                />
-              </div>
-              <span className="text-[11px] font-bold text-[var(--ink-muted)]">{row.period}</span>
+        {isLoading ? (
+          <div className="py-10 text-center text-xs text-[var(--ink-muted)]">
+            Memuat data retensi mingguan...
+          </div>
+        ) : retentionWeeks.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[var(--divider-soft)] p-6 text-center text-xs text-[var(--ink-muted)]">
+            Belum ada data retensi pelanggan pada rentang tanggal {from} s.d. {to}.
+          </div>
+        ) : (
+          <div className="overflow-x-auto pt-3">
+            <div className="flex min-w-max items-end justify-around gap-3 px-2">
+              {retentionWeeks.map((week) => {
+                const totalRow =
+                  week.lanjut + week.baru + week.kembali + week.jedaOff + week.belumLanjut;
+                const barHeightPct = Math.round((totalRow / maxRetentionTotal) * 100);
+                const segments = [
+                  { label: 'Lanjut', val: week.lanjut, color: '#22c55e' },
+                  { label: 'Baru', val: week.baru, color: '#3b82f6' },
+                  { label: 'Kembali', val: week.kembali, color: '#06b6d4' },
+                  { label: 'Jeda OFF', val: week.jedaOff, color: '#f59e0b' },
+                  { label: 'Belum Lanjut', val: week.belumLanjut, color: '#ef4444' },
+                ];
+
+                const tooltipText = `${week.weekLabel} (Aktif: ${week.aktifTotal}): Lanjut ${week.lanjut} | Baru ${week.baru} | Kembali ${week.kembali} | Jeda OFF ${week.jedaOff} | Belum Lanjut ${week.belumLanjut}`;
+
+                return (
+                  <div
+                    key={week.weekStart}
+                    className="flex min-w-[58px] flex-col items-center gap-1.5"
+                  >
+                    <span className="font-mono text-[10px] font-bold text-[var(--ink-muted)]">
+                      {week.aktifTotal} aktif
+                    </span>
+                    <div className="flex h-44 w-9 items-end">
+                      <div
+                        title={tooltipText}
+                        style={{ height: `${Math.max(12, barHeightPct)}%` }}
+                        className="flex w-full flex-col-reverse overflow-hidden rounded-lg border border-[var(--divider-soft)] bg-[var(--surface-step-1)]"
+                      >
+                        {segments.map((seg) =>
+                          seg.val > 0 ? (
+                            <div
+                              key={seg.label}
+                              style={{
+                                height: `${(seg.val / Math.max(1, totalRow)) * 100}%`,
+                                backgroundColor: seg.color,
+                              }}
+                              className="w-full transition-all"
+                            />
+                          ) : null
+                        )}
+                      </div>
+                    </div>
+                    <span className="text-center text-[10px] font-bold text-[var(--ink-muted)]">
+                      {week.weekLabel}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
-          ))}
-        </div>
+          </div>
+        )}
       </section>
 
       {/* BARIS 3: KARTU BAWAAN BACKEND (MARGIN PAKET & PELANGGAN TERATAS) */}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div data-testid="analytics-margin-card" className="tone-panel border border-[var(--divider-soft)] p-6 lg:col-span-7">
+        <div
+          data-testid="analytics-margin-card"
+          className="tone-panel border border-[var(--divider-soft)] p-6 lg:col-span-7"
+        >
           <div className="mb-4 flex items-center gap-2">
             <BarChart3 className="h-5 w-5 text-[var(--accent-pandan)]" />
             <h2 className="font-serif text-xl font-bold">Margin & Omset per Paket Aktual</h2>
@@ -447,16 +784,21 @@ export function AnalyticsPage() {
           </div>
 
           {(data?.loyalCustomers ?? []).length === 0 ? (
-            <p className="text-xs text-[var(--ink-muted)]">Belum ada transaksi pada rentang tanggal ini.</p>
+            <p className="text-xs text-[var(--ink-muted)]">
+              Belum ada transaksi pada rentang tanggal ini.
+            </p>
           ) : (
             <div className="space-y-2.5">
               {(data?.loyalCustomers ?? []).map((cust) => (
-                <div key={cust.customerName} className="tone-band flex items-center justify-between px-3.5 py-2.5 text-xs">
+                <div
+                  key={cust.customerName}
+                  className="tone-band flex items-center justify-between px-3.5 py-2.5 text-xs"
+                >
                   <div>
                     <p className="font-bold">{cust.customerName}</p>
                     <p className="text-[var(--ink-muted)]">{cust.activeDays} hari aktif (non-OFF)</p>
                   </div>
-                  <span className="rounded-full bg-[var(--surface-tint-emerald)] px-2.5 py-1 font-bold text-[var(--accent-pandan)]">
+                  <span className="rounded-full bg-[var(--surface-tint-emerald)] px-2.5 py-1 font-bold text-[var(--accent-pandan-ink)]">
                     {cust.totalBoxes} box
                   </span>
                 </div>
@@ -473,7 +815,10 @@ export function AnalyticsPage() {
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
           {(data?.ingredientPriceWatch ?? []).map((ing) => (
-            <div key={ing.displayName} className="tone-band flex items-center justify-between p-4 text-sm">
+            <div
+              key={ing.displayName}
+              className="tone-band flex items-center justify-between p-4 text-sm"
+            >
               <span className="font-semibold">{ing.displayName}</span>
               <span className="font-mono text-xs font-bold text-[var(--accent-spice)]">
                 {formatIdr(ing.lastUnitPriceIdr)}/{ing.unit}
