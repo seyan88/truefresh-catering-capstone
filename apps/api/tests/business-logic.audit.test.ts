@@ -41,7 +41,7 @@ describe('Automated Business-Logic Audit — Orders, Kitchen, Finance, & 4 DS Fo
         customerName: 'Audit Multi Hari',
         phone: '081234560001',
         address: 'Jl. Tukad Yeh Aya No. 99',
-        deliveryDate: '2026-12-21',
+        deliveryDate: '2027-06-14',
         deliverySlot: 'PAGI',
         ongkirIdr: 15000,
         status: 'DRAFT_PENDING_REVIEW',
@@ -51,9 +51,9 @@ describe('Automated Business-Logic Audit — Orders, Kitchen, Finance, & 4 DS Fo
             quantity: 2,
             unitPriceIdr: 32000,
             scheduleDays: [
-              { serviceDate: '2026-12-21', quantity: 2, isOff: false, daySpecialNote: '' },
-              { serviceDate: '2026-12-22', quantity: 2, isOff: true, daySpecialNote: 'Libur' },
-              { serviceDate: '2026-12-23', quantity: 3, isOff: false, daySpecialNote: 'Tambah 1 porsi' },
+              { serviceDate: '2027-06-14', quantity: 2, isOff: false, daySpecialNote: '' },
+              { serviceDate: '2027-06-15', quantity: 2, isOff: true, daySpecialNote: 'Libur' },
+              { serviceDate: '2027-06-16', quantity: 3, isOff: false, daySpecialNote: 'Tambah 1 porsi' },
             ],
           },
         ],
@@ -65,7 +65,7 @@ describe('Automated Business-Logic Audit — Orders, Kitchen, Finance, & 4 DS Fo
 
     // DRAFT order MUST NOT appear in kitchen prep yet
     const kitchenBefore = await request(built.app)
-      .get('/api/v1/kitchen/prep?date=2026-12-21&slot=PAGI')
+      .get('/api/v1/kitchen/prep?date=2027-06-14&slot=PAGI')
       .set('x-tf-role', 'KITCHEN');
     expect(kitchenBefore.status).toBe(200);
     expect(kitchenBefore.body.data.totalBoxes).toBe(0);
@@ -82,14 +82,14 @@ describe('Automated Business-Logic Audit — Orders, Kitchen, Finance, & 4 DS Fo
     const finAfterApprove = (await request(built.app).get('/api/v1/finance/summary')).body.data.totalIncomeIdr as number;
     expect(finAfterApprove - finBefore).toBe(175000);
 
-    // Kitchen prep now includes 2026-12-21 (2 boxes) & excludes 2026-12-22 (OFF = 0 boxes)
+    // Kitchen prep now includes 2027-06-14 (2 boxes) & excludes 2027-06-15 (OFF = 0 boxes)
     const kitchenDay1 = await request(built.app)
-      .get('/api/v1/kitchen/prep?date=2026-12-21&slot=PAGI')
+      .get('/api/v1/kitchen/prep?date=2027-06-14&slot=PAGI')
       .set('x-tf-role', 'KITCHEN');
     expect(kitchenDay1.body.data.totalBoxes).toBe(2);
 
     const kitchenOffDay = await request(built.app)
-      .get('/api/v1/kitchen/prep?date=2026-12-22&slot=PAGI')
+      .get('/api/v1/kitchen/prep?date=2027-06-15&slot=PAGI')
       .set('x-tf-role', 'KITCHEN');
     expect(kitchenOffDay.body.data.totalBoxes).toBe(0);
 
@@ -106,13 +106,13 @@ describe('Automated Business-Logic Audit — Orders, Kitchen, Finance, & 4 DS Fo
     // Rule 3 (Schedule-Day Cross-Order IDOR Guard): wrong orderId MUST return 404
     const crossOrderAttempt = await request(built.app)
       .patch('/api/v1/orders/ord-gya/schedule-day')
-      .send({ orderItemId, serviceDate: '2026-12-23', quantity: 0, isOff: true, daySpecialNote: 'Hijack' });
+      .send({ orderItemId, serviceDate: '2027-06-16', quantity: 0, isOff: true, daySpecialNote: 'Hijack' });
     expect(crossOrderAttempt.status).toBe(404);
 
     // Rule 4 (Schedule-Day OFF toggle): recalculates total_idr & syncs finance_entries (-3 * 32.000 = -96.000 -> 89.000)
     const toggleOff = await request(built.app)
       .patch(`/api/v1/orders/${orderId}/schedule-day`)
-      .send({ orderItemId, serviceDate: '2026-12-23', quantity: 3, isOff: true, daySpecialNote: 'Cancel mendadak' });
+      .send({ orderItemId, serviceDate: '2027-06-16', quantity: 3, isOff: true, daySpecialNote: 'Cancel mendadak' });
     expect(toggleOff.status).toBe(200);
 
     const finAfterOff = (await request(built.app).get('/api/v1/finance/summary')).body.data.totalIncomeIdr as number;

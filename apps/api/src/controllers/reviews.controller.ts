@@ -235,6 +235,18 @@ export class ReviewsController extends BaseController {
     if ((bucket !== 'reviews' && bucket !== 'receipts') || !/^[a-f0-9-]+\.webp$/i.test(filename)) {
       throw new AppError(404, 'ERR_VAL_001', 'Berkas tidak ditemukan.');
     }
+    if (bucket === 'receipts') {
+      if (req.authError) {
+        throw new AppError(req.authError.status, req.authError.code, req.authError.message);
+      }
+      if (req.activeRole !== 'OWNER') {
+        throw new AppError(
+          403,
+          'ERR_RBAC_001',
+          'Akses ditolak: hanya OWNER yang dapat mengakses arsip struk belanja.',
+        );
+      }
+    }
     const fullPath = join(this.env.UPLOAD_DIR, bucket, filename);
     if (!existsSync(fullPath)) {
       throw new AppError(404, 'ERR_VAL_001', 'Berkas tidak ditemukan.');
@@ -242,7 +254,7 @@ export class ReviewsController extends BaseController {
     const data = readFileSync(fullPath);
     res
       .setHeader('Content-Type', 'image/webp')
-      .setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+      .setHeader('Cache-Control', bucket === 'receipts' ? 'private, max-age=3600' : 'public, max-age=31536000, immutable')
       .setHeader('X-Content-Type-Options', 'nosniff')
       .setHeader('Content-Security-Policy', "default-src 'none'")
       .send(data);

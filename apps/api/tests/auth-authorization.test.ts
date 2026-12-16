@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
@@ -250,6 +250,54 @@ describe('Dicoding Back-End Authentication & Authorization (AUTH_MODE=strict)', 
       .set('Authorization', `Bearer ${ownerAccessToken}`);
     expect(delStaff.status).toBe(200);
     expect(delStaff.body.data.deletedId).toBe(staffId);
+  });
+
+  it('blocks ALL business endpoints & receipt uploads with 401 (zero data) when unauthenticated, while keeping /api/v1/reviews accessible', async () => {
+    const receiptsDir = join(tempDir, 'uploads', 'receipts');
+    mkdirSync(receiptsDir, { recursive: true });
+    const receiptFile = '00000000-0000-4000-8000-000000000001.webp';
+    writeFileSync(join(receiptsDir, receiptFile), Buffer.from('RIFF....WEBP'));
+
+    const protectedPaths = [
+      '/api/v1/orders',
+      '/api/v1/thermal/labels',
+      '/api/v1/kitchen/prep',
+      '/api/v1/finance/summary',
+      '/api/v1/analytics/overview',
+      '/api/v1/auth/staff',
+      `/uploads/receipts/${receiptFile}`,
+    ];
+
+    for (const path of protectedPaths) {
+      const res = await request(built.app).get(path).set('x-tf-role', 'OWNER');
+      expect(res.status, `Expected 401 on ${path}`).toBe(401);
+      expect(res.body?.data).toBeUndefined();
+    }
+
+    // KITCHEN JWT cannot access receipt uploads (403)
+    const kitchenLogin = await request(built.app)
+      .post('/api/v1/authentications')
+      .send({ username: 'dapur', password: 'DapurTrueFresh2026!' });
+    const kitchenToken = kitchenLogin.body.data.accessToken as string;
+    const kitchenReceipt = await request(built.app)
+      .get(`/uploads/receipts/${receiptFile}`)
+      .set('Authorization', `Bearer ${kitchenToken}`);
+    expect(kitchenReceipt.status).toBe(403);
+    expect(kitchenReceipt.body.error.code).toBe('ERR_RBAC_001');
+
+    // OWNER JWT CAN access receipt uploads (200)
+    const ownerReceipt = await request(built.app)
+      .get(`/uploads/receipts/${receiptFile}`)
+      .set('Authorization', `Bearer ${ownerAccessToken}`);
+    expect(ownerReceipt.status).toBe(200);
+
+    // financeRouter MUST NOT intercept public review endpoints in strict mode
+    const revList = await request(built.app).get('/api/v1/reviews');
+    expect(revList.status).toBe(200);
+    const revSummary = await request(built.app).get('/api/v1/reviews/summary');
+    expect(revSummary.status).toBe(200);
+    const revSession = await request(built.app).get('/api/v1/review-auth/session');
+    expect(revSession.status).toBe(200);
   });
 });
 

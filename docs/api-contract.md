@@ -259,6 +259,11 @@ GET /api/v1/analytics/overview?periodDays=30
 
 ### 5.2 Autentikasi JWT Dual-Token & Manajemen Staf — `/api/v1/authentications` & `/api/v1/auth/staff`
 
+**Akun Seed Default (Development / Demo Lokal):**
+- **Owner:** `username: "owner"`, `password: "TrueFreshOwner2026!"` *(dapat diubah lewat env `DEFAULT_OWNER_PASSWORD`)*
+- **Staf Dapur:** `username: "dapur"`, `password: "DapurTrueFresh2026!"` *(dapat diubah lewat env `DEFAULT_KITCHEN_PASSWORD`)*
+- **Catatan Keamanan Frontend:** Jika `POST /api/v1/authentications` mengembalikan `401` (password salah atau akun dinonaktifkan Owner), tampilkan pesan error langsung kepada pengguna — **jangan** melakukan fallback otomatis ke `/api/v1/auth/login-sim` agar tidak terjadi bypass autentikasi.
+
 **1) Login (`POST /api/v1/authentications`)**
 - Request: `{ "username": "owner", "password": "<password-akun>" }`
 - Response (`201 Created`):
