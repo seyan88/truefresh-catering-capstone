@@ -17,7 +17,7 @@ from paddleocr import PaddleOCR
 app = FastAPI(
     title="True Fresh Catering - OCR API",
     description="API pembacaan nota belanja menggunakan PaddleOCR",
-    version="1.0.0"
+    version="1.1.0"
 )
 
 
@@ -107,7 +107,7 @@ async def extract_receipt(file: UploadFile = File(...)):
             flush=True
         )
 
-        extracted_text = []
+        extracted_lines = []
 
         for page in result:
 
@@ -119,13 +119,52 @@ async def extract_receipt(file: UploadFile = File(...)):
             res = data.get("res", data)
 
             texts = res.get("rec_texts", [])
+            scores = res.get("rec_scores", [])
 
-            extracted_text.extend(
-                str(text) for text in texts
-                if text is not None
+            for index, text in enumerate(texts):
+
+                if text is None:
+                    continue
+
+                confidence = None
+
+                if index < len(scores) and scores[index] is not None:
+                    confidence = round(float(scores[index]), 4)
+
+                extracted_lines.append({
+                    "text": str(text),
+                    "confidence": confidence
+                })
+
+        extracted_text = [
+            line["text"] for line in extracted_lines
+        ]
+
+        available_confidences = [
+            line["confidence"]
+            for line in extracted_lines
+            if line["confidence"] is not None
+        ]
+
+        avg_confidence = None
+
+        if available_confidences:
+            avg_confidence = round(
+                sum(available_confidences) / len(available_confidences),
+                4
             )
 
         total_time = time.time() - start_time
+
+        print(
+            f"[OCR] Total baris: {len(extracted_lines)}",
+            flush=True
+        )
+
+        print(
+            f"[OCR] Rata-rata confidence: {avg_confidence}",
+            flush=True
+        )
 
         print(
             f"[OCR] Selesai. Total waktu: {total_time:.2f} detik.",
@@ -137,7 +176,9 @@ async def extract_receipt(file: UploadFile = File(...)):
             "filename": file.filename,
             "data": {
                 "rawText": "\n".join(extracted_text),
-                "totalLines": len(extracted_text)
+                "totalLines": len(extracted_lines),
+                "lines": extracted_lines,
+                "avgConfidence": avg_confidence
             },
             "processingTime": round(total_time, 2)
         }
