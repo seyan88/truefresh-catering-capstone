@@ -1,0 +1,181 @@
+[
+    {
+        "filename": "IMG-20261201-WA0081.png",
+        "receiptType": "printed",
+        "status": "success",
+        "httpStatus": 200,
+        "durationSeconds": 70.59,
+        "merchantName": "TOKO PRIMA PLASTIK",
+        "receiptDate": null,
+        "items": [],
+        "rawText": "TOKO PRIMA PLASTIK\nlatureregony No. 1B, Denpasar - Ba!\nle：（8510058008/082258394987\nTax\nNu\n:KS261101010 23/11/2026 10:23:58\nKaJ : admin\nKo.al. kb P Ivory 350\n100\n890,00 =\n89.000,00\n入\nIntal\n89.000,00\nCash.\n89.000.00\nkemhnhi\n0.00\nBAFANG YANG IELAH DIBELI TIDAK DAPAT\n:INEMPALIKAN, KECUALI ADA PERJANJJAN.\nTer makasih :)",
+        "error": null
+    },
+    {
+        "filename": "IMG-20261201-WA0082.png",
+        "receiptType": "printed",
+        "status": "success",
+        "httpStatus": 200,
+        "durationSeconds": 90.09,
+        "merchantName": "CV Fenny Bersama",
+        "receiptDate": null,
+        "items": [
+            {
+                "ingredientName": "Kotak Catering Window Sekat",
+                "qty": 27.0,
+                "unit": "PCS",
+                "unitPriceIdr": 3700.0,
+                "confidence": null
+            },
+            {
+                "ingredientName": "Ts Kain 45x51",
+                "qty": 1.0,
+                "unit": "PCS",
+                "unitPriceIdr": 4700.0,
+                "confidence": null
+            }
+        ],
+        "rawText": "CV Fenny Bersama\nji. Kartini No.83 Dauh Puri Kaja Kota\nCV FENNY\nDenpasar\nNPWP\n0832385702901000\nItem Sales\nFB/POS/2026/11/23/11309-1-00111\n23/11/2026 12:33:19\n[FB - PERLENGKAPAN]POS6\nPOS.6\nKotak Catering Window Sekat\n27PCS × Rp 3,700\n99,900\nTs Kain 45x51\n1PCS x Rp 4,700\n4,700\nSub Total\n104,600\nBiaya Bank\n0\nVoucher Discaunt\n0\nRefund\n0\nPembulatan\n0\nGRAND TOTAL\n104,600\nTunal\n104,600\nNon Tunai\n0\nKembali\n0\nPembayaran\n:Cash Kartini Pos 6\nNo. Kartu\nNama Customer\nNo. Member\nPerolehan Poin\nTotal Poin\nTotal Jenis : 2\nTotal Barang:28\nDPP:94,234\nPPN:10,366\nUntuk Barang Kena Pajak Ha ga Termasuk PPN\n= Terima Kasih ========",
+        "error": null
+    },
+    {
+        "filename": "IMG-20261201-WA0084.png",
+        "receiptType": "printed",
+        "status": "success",
+        "httpStatus": 200,
+        "durationSeconds": 69.14,
+        "merchantName": "TOKO PRIMA PLASTIK",
+        "receiptDate": null,
+        "items": [],
+        "rawText": "TOKO PRIMA PLASTIK\n!1 Watar erggong No. 1B, Denpasar - Bal\n11p：085100581008/082258394987\nFa>\nNo\nKS26110118227/11/2026 10:21:26\nKa,ir : admin\nKotat R8 P Ivory 350\n200\n890,00 =\n178.000,00\n'otal\n178.000,00\ntoh\n178.000.00\n1\n0.00\nHAMANG YANG TELAH DIBELI TIDAK DAPAT\nDIILHBALIKAN, KECUALI ADA PERJANJIAN.\nTer makasih :)",
+        "error": null
+    },
+    {
+        "filename": "IMG-20261201-WA0085.png",
+        "receiptType": "printed",
+        "status": "success",
+        "httpStatus": 200,
+        "durationSeconds": 83.4,
+        "merchantName": "RATNI PLASTIK",
+        "receiptDate": "2026-11-16",
+        "items": [
+            {
+                "ingredientName": "SOLITAS SUPER JB IJO @25",
+                "qty": 1.0,
+                "unit": "1PC",
+                "unitPriceIdr": 44000.0,
+                "confidence": null
+            },
+            {
+                "ingredientName": "BETUL 2KG @2OPC",
+                "qty": 2.0,
+                "unit": "PCS",
+                "unitPriceIdr": 10000.0,
+                "confidence": null
+            },
+            {
+                "ingredientName": "BETUL 1KG @3OPC",
+                "qty": 1.0,
+                "unit": "1PC",
+                "unitPriceIdr": 30000.0,
+                "confidence": null
+            },
+            {
+                "ingredientName": "SA0RI BTL 133ML @24BTL",
+                "qty": 1.0,
+                "unit": "PCS",
+                "unitPriceIdr": 11000.0,
+                "confidence": null
+            },
+            {
+                "ingredientName": "KILAT LOREK 32 @6OPC",
+                "qty": 1.0,
+                "unit": "PC",
+                "unitPriceIdr": 22000.0,
+                "confidence": null
+            }
+        ],
+        "rawText": "RATNI PLASTIK\nJL.PULAU MISOL NO.48\nDENPASAR,TPL:082266625137\nKASIR\n-->AN\nTGL:16-11-26\nSOLITAS SUPER JB IJO @25/KRG\n1 × 1PC\n@ 44.000\n44.000\nBETUL 2KG @2OPC/DUS\n2 × PCS\n@ 10.000\n20.000\nBETUL 1KG @3OPC/DUS\n1 × 1PC\n@ 30.000\n30.000\nSA0RI BTL 133ML @24BTL/DUS\n1 × PCS\n@ 11.000\n11.000\nKILAT LOREK 32 @6OPC/KRG\n1 × PC\n@ 22.000\n22.000\nTotal Barang = 39Item\nTOTAL BELANJA\n127.000\nBayar\n130.000\nKembali\n3.000\n二\n*THANK\nYOU *",
+        "error": null
+    },
+    {
+        "filename": "IMG-20261201-WA0086.png",
+        "receiptType": "printed",
+        "status": "success",
+        "httpStatus": 200,
+        "durationSeconds": 74.31,
+        "merchantName": "KOMODO GROSIR",
+        "receiptDate": "2026-11-26",
+        "items": [
+            {
+                "ingredientName": "BERAS PUTRI SEJATI 25KG",
+                "qty": 1.0,
+                "unit": "ZAK",
+                "unitPriceIdr": 390500.0,
+                "confidence": null
+            }
+        ],
+        "rawText": "KOMODO GROSIR\n47000209/MM/---/11/2026\n26 November 2026\n19:37\n100051 BERAS PUTRI SEJATI 25KG/ZAK\n1 ZAK X 390.500\n390.500\n1 Item\nJUMLAH\n390.500\nDISC\nTOTAL\n390.500\n2\nBAYAR\n400.000\nI\nKEMBALI\n9.500\nNB: Barang yg sudah dibeli tidak dapet\nditukar/dikembalikan.\nMohon perikse kembali barang ande\nsebelum meninggelkan counter kami.\nTERIMA KASIH\nFANI, 07:37, Thu, 26 Nov 2026",
+        "error": null
+    },
+    {
+        "filename": "_storage_emulated_0_Android_media_com.whatsapp_WhatsApp_Media_WhatsApp Images_IMG-20261201-WA0068.png",
+        "receiptType": "handwriting",
+        "status": "success",
+        "httpStatus": 200,
+        "durationSeconds": 96.64,
+        "merchantName": "380",
+        "receiptDate": null,
+        "items": [],
+        "rawText": "380\nTuan\nToko\nNOTA NO..\nNAMA BARANG\nHARGA\nJUMLAH\nBANYAKNYA\nTrasi\n8000\nsereh\nV\nCo.000\nleber nuny at\n3\nV\n57.000\nparan\nV\n20.000\n2\nBM kapas.\nV\n(9.00\nB p keypos.\nV\nt\n19.000\nkencek.\n1\n5.000\ne besar\nV\n4\no.dl\n1\ne krting\nV\n19.00\n4\n2\nV\nC kaurt.\n33.008\nkeeap MBC\nV\n20.00\n1\nV\n2 pot coy\n36.0\n2\n22-0N\nI, avonedl\nJumlatrRp.\nTarce 30+ 25\n>V 55 0u\nBances\n19-000\nV\nm\nHormatkami,\n12.80\n8.000\n1\nLipala t c k monis\n16.ou\nomalarot / Cada",
+        "error": null
+    },
+    {
+        "filename": "IMG-20261201-WA0031.png",
+        "receiptType": "handwriting",
+        "status": "success",
+        "httpStatus": 200,
+        "durationSeconds": 86.56,
+        "merchantName": "258",
+        "receiptDate": null,
+        "items": [],
+        "rawText": "258\nY75\n3\n+5738\nNOTA NO.\nBANYAKNYA\nNAMA BARANG\nHARGA\nJUMLAH\nRaccce aepaey\n)\nV\n20-000\nRe M keebos-\nC\n38.000\nkipos\nC\n38.000\ne kaunt\nV\n30.000\nS\n七\ne korlug\na\n30.000\n2\ntomat\nv\n20.000\nprey + sledci\nu\n5.000\n2\nLeter meyar\nC\n38-000\n##\nChigau bejar\n14\n1\n22 000\nC kuevalh gede\nid\n10-000\nasou foug\nv\n5000\nD jorik\nV\n2.000\nJumlah Rp.\nTanda Terima\nHormat kami,",
+        "error": null
+    },
+    {
+        "filename": "IMG-20261201-WA0032.png",
+        "receiptType": "handwriting",
+        "status": "success",
+        "httpStatus": 200,
+        "durationSeconds": 94.0,
+        "merchantName": "265",
+        "receiptDate": null,
+        "items": [],
+        "rawText": "265\nHormat kami,\nTanda Terima\n11.000\n( Cadonel\nCepge Jumian Rp.\nGReS\nmrosonm\nQEP-B\n1\nbrmbort\n13.000\nv\nMCRi\n20.000\nagarce v\nRauk\n5-000\nDBIBC\nV\ntubar\nS\n5-0m\n一\nHOJDOY\n200-00\n1\nar\nL\n33.000\nV\nRaurt\nC\n2\n36.000\n1\ntknot\na\nd\nD00-6\nP\nppS.\nmercoh\nB\n七\n19.000\n2\nkpps\n立\nsapu0\n5\nTup 30+ 20\n27.000\nS\n1\n1\nnd\nJUMLAH\nAAG\nGAN\nANY\nNOA NO\n592\noko\nuen",
+        "error": null
+    },
+    {
+        "filename": "IMG-20261201-WA0034.png",
+        "receiptType": "handwriting",
+        "status": "success",
+        "httpStatus": 200,
+        "durationSeconds": 82.36,
+        "merchantName": "Tuan",
+        "receiptDate": null,
+        "items": [],
+        "rawText": "Tuan\nToko\nNOTA NO.\nNAMA BARANG\nHARGA\nJUMLAH\nBANYAKNYA\nV\n28-000\nZ\nB(reer\n105.000\nThup\nJ\nBunas +2 kg\n108.000\n2\n2\n2\nwoutell\nV\n44.000\n2\ns hegall\nYo.000\nV\nkecap ABC\n40.000\n2\nC\nkorey\n<\nke heray\nBunees\n#\nleatang\nV\n9.000\nB6-000\n3\nnie boro\nV\n1\njagung\nV\n8-000\nio\ntany\nV\n25.000\n2\nmagaro\n2\nCo.odb\n2lada\n22.000\nTanda Terima",
+        "error": null
+    },
+    {
+        "filename": "IMG-20261201-WA0036.png",
+        "receiptType": "handwriting",
+        "status": "success",
+        "httpStatus": 200,
+        "durationSeconds": 81.49,
+        "merchantName": "221.000",
+        "receiptDate": null,
+        "items": [],
+        "rawText": "221.000\nTuan\nToko\nNOTA NO.\nBANYAKNYA\nNAMA BARANG\nHARGA\nJUMLAH\ntuter weyak\n2\nV\n38.00\n2\nBp lreepes.\n19.000\nV\n#\nis m keepos.\n19.000\nv\nscreh\nr\n5.000\ntomat\nV\n20.00\nM\ne kaut\n33.00\n2古\nkeetag.\nJ\n415=000\n-kosong\nkluuk.\n5.1000\npoey +sledk-\nV\n32.000\n4\nBB\nrauon\nV\n5.00\nwasauo\nJumlah Rp.\nHormat kami,\nTanda Terima",
+        "error": null
+    }
+]

@@ -5,9 +5,10 @@ import { z } from 'zod';
 
 function loadDotEnvIfPresent(): void {
   const candidates = [
-    resolve(process.cwd(), '.env'),
-    resolve(process.cwd(), '../../.env'),
-  ];
+  resolve(process.cwd(), '.env'),
+  resolve(process.cwd(), 'apps/api/.env'),
+  resolve(process.cwd(), '../../.env'),
+];
   for (const envPath of candidates) {
     if (!existsSync(envPath)) continue;
     const raw = readFileSync(envPath, 'utf8');
@@ -47,7 +48,10 @@ const EnvSchema = z.object({
     .trim()
     .optional()
     .transform((v) => (v && v.length > 0 ? v : undefined)),
-  INTEGRATION_TIMEOUT_MS: z.coerce.number().int().min(500).max(30000).default(8000),
+
+  GEMINI_API_KEY: z.string().trim().min(1).optional(),
+    
+  INTEGRATION_TIMEOUT_MS: z.coerce.number().int().min(1000).max(240000),
 });
 
 export type AppEnv = z.infer<typeof EnvSchema>;
