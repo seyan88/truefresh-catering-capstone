@@ -54,6 +54,7 @@ const EnvSchema = z.object({
     .trim()
     .optional()
     .transform((v) => (v && v.length > 0 ? v : undefined)),
+  GEMINI_API_KEY: z.string().trim().min(1).optional(),
   INTEGRATION_TIMEOUT_MS: z.coerce.number().int().min(500).max(30000).default(8000),
 });
 

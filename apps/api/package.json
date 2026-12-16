@@ -8,10 +8,10 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "start": "node dist/server.js",
-    "test": "vitest run",
-    "verify:logic": "vitest run tests/auth-authorization.test.ts tests/business-logic.audit.test.ts --reporter=verbose"
+    "test": "vitest run"
   },
   "dependencies": {
+    "@google/genai": "^3.10.0",
     "@truefresh/shared": "*",
     "compression": "^1.8.0",
     "cookie-parser": "^1.4.7",
