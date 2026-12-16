@@ -6,7 +6,7 @@ services:
     container_name: truefresh-capstone-proto
     restart: unless-stopped
     ports:
-      - "3090:3090"
+      - "127.0.0.1:3090:3090"
     env_file:
       - .env
     environment:
@@ -14,6 +14,12 @@ services:
       NODE_ENV: "production"
       DATABASE_PATH: "/app/data/capstone_proto.db"
       UPLOAD_DIR: "/app/uploads"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 512m
+    pids_limit: 128
     volumes:
       - truefresh_sqlite_data:/app/data
       - truefresh_uploads:/app/uploads
