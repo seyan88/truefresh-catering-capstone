@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck, Trash2, UserCheck, UserPlus, Users, UserX } from 'lucide-react';
+import { ShieldAlert, ShieldCheck, Trash2, UserCheck, UserPlus, Users, UserX } from 'lucide-react';
 import { apiFetch } from '../lib/apiClient';
 import { useUiStore } from '../stores/useUiStore';
 
@@ -14,7 +14,8 @@ interface StaffAccount {
 
 export function StaffPage() {
   const queryClient = useQueryClient();
-  const { showToast, authUser } = useUiStore();
+  const { showToast, authUser, activeRole } = useUiStore();
+  const isOwner = (authUser?.role ?? activeRole) === 'OWNER';
 
   const [username, setUsername] = useState('');
   const [fullname, setFullname] = useState('');
@@ -24,6 +25,7 @@ export function StaffPage() {
   const { data: staffList = [], isLoading, error } = useQuery({
     queryKey: ['auth', 'staff'],
     queryFn: () => apiFetch<StaffAccount[]>('/api/v1/auth/staff'),
+    enabled: isOwner,
   });
 
   const createStaffMutation = useMutation({
@@ -92,6 +94,26 @@ export function StaffPage() {
     createStaffMutation.mutate();
   };
 
+  const handleDeleteStaff = (staff: StaffAccount) => {
+    const confirmed = window.confirm(
+      `Hapus permanen akun staf "${staff.fullname}" (@${staff.username})? Tindakan ini tidak bisa dibatalkan.`
+    );
+    if (!confirmed) return;
+    deleteStaffMutation.mutate(staff.id);
+  };
+
+  if (!isOwner) {
+    return (
+      <div className="tone-panel border border-rose-500/30 p-8 text-center">
+        <ShieldAlert className="mx-auto mb-3 h-10 w-10 text-rose-500" />
+        <h1 className="font-serif text-2xl font-bold">Akses Dibatasi Khusus Owner</h1>
+        <p className="mt-2 text-sm text-[var(--ink-muted)]">
+          Halaman Manajemen Akun Staf hanya dapat dibuka dan dikelola oleh akun dengan peran OWNER.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -102,7 +124,7 @@ export function StaffPage() {
           <h1 className="page-headline mt-1 text-3xl">Manajemen Akun Staf & Dapur</h1>
         </div>
         {authUser && (
-          <div className="inline-flex items-center gap-2 rounded-full bg-[var(--surface-tint-emerald)] px-3.5 py-1.5 text-xs font-bold text-[var(--accent-pandan-ink)]">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[var(--surface-tint-emerald)] px-3.5 py-1.5 text-xs font-bold text-[var(--accent-pandan)]">
             <ShieldCheck className="h-4 w-4" />
             <span>Login Aktif: {authUser.fullname}</span>
           </div>
@@ -228,8 +250,8 @@ export function StaffPage() {
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                             staff.role === 'OWNER'
-                              ? 'bg-[var(--surface-tint-amber)] text-[var(--accent-spice)]'
-                              : 'bg-[var(--surface-tint-emerald)] text-[var(--accent-pandan-ink)]'
+                              ? 'bg-[var(--surface-tint-spice)] text-[var(--accent-spice)]'
+                              : 'bg-[var(--surface-tint-emerald)] text-[var(--accent-pandan)]'
                           }`}
                         >
                           {staff.role}
@@ -237,8 +259,8 @@ export function StaffPage() {
                         <span
                           className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                             staff.isActive
-                              ? 'bg-emerald-500/15 text-emerald-500'
-                              : 'bg-rose-500/15 text-rose-400'
+                              ? 'bg-emerald-500/15 text-emerald-600'
+                              : 'bg-rose-500/15 text-rose-500'
                           }`}
                         >
                           {staff.isActive ? 'Aktif' : 'Nonaktif'}
@@ -274,8 +296,8 @@ export function StaffPage() {
                         <button
                           type="button"
                           aria-label={`Hapus ${staff.username}`}
-                          onClick={() => deleteStaffMutation.mutate(staff.id)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 font-semibold text-rose-400 transition hover:bg-rose-500/20"
+                          onClick={() => handleDeleteStaff(staff)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 font-semibold text-rose-500 transition hover:bg-rose-500/20"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           <span>Hapus</span>

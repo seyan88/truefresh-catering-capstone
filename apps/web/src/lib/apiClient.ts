@@ -1,7 +1,15 @@
 import { useUiStore } from '../stores/useUiStore';
 
+function redirectToLoginOnUnauthorized() {
+  const { clearAuthSession } = useUiStore.getState();
+  clearAuthSession();
+  if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+    window.location.href = '/login';
+  }
+}
+
 async function tryRefreshAccessToken(): Promise<string | null> {
-  const { refreshToken, updateAccessToken, clearAuthSession } = useUiStore.getState();
+  const { refreshToken, updateAccessToken } = useUiStore.getState();
   if (!refreshToken) return null;
 
   try {
@@ -18,7 +26,6 @@ async function tryRefreshAccessToken(): Promise<string | null> {
     };
 
     if (!res.ok || json.success === false || !json.data?.accessToken) {
-      clearAuthSession();
       return null;
     }
 
@@ -31,6 +38,8 @@ async function tryRefreshAccessToken(): Promise<string | null> {
 
 export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
   const state = useUiStore.getState();
+  const isAuthEndpoint = url.includes('/api/v1/authentications');
+
   const buildHeaders = (token: string | null) => {
     const headers = new Headers(init?.headers ?? {});
     headers.set('x-tf-role', state.activeRole);
@@ -49,15 +58,22 @@ export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
     credentials: 'include',
   });
 
-  // Auto-refresh JWT jika menerima 401 dan bukan endpoint /authentications
-  if (res.status === 401 && state.refreshToken && !url.includes('/api/v1/authentications')) {
-    const newAccessToken = await tryRefreshAccessToken();
-    if (newAccessToken) {
-      res = await fetch(url, {
-        ...init,
-        headers: buildHeaders(newAccessToken),
-        credentials: 'include',
-      });
+  // Auto-refresh JWT jika menerima 401 pada endpoint non-login
+  if (res.status === 401 && !isAuthEndpoint) {
+    if (state.refreshToken) {
+      const newAccessToken = await tryRefreshAccessToken();
+      if (newAccessToken) {
+        res = await fetch(url, {
+          ...init,
+          headers: buildHeaders(newAccessToken),
+          credentials: 'include',
+        });
+      }
+    }
+
+    // Jika tetap 401 setelah refresh (atau tidak punya refreshToken), bersihkan sesi & arahkan ke /login
+    if (res.status === 401) {
+      redirectToLoginOnUnauthorized();
     }
   }
 

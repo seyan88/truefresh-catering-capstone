@@ -15,7 +15,6 @@ interface AuthLoginResponse {
 export function LoginPage() {
   const navigate = useNavigate();
   const {
-    setActiveRole,
     setAuthSession,
     showToast,
     openGuide,
@@ -25,21 +24,37 @@ export function LoginPage() {
   } = useUiStore();
   const [isKitchenMode, setIsKitchenMode] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Owner Form
   const [ownerUsername, setOwnerUsername] = useState('owner');
-  const [ownerPassword, setOwnerPassword] = useState('truefresh2026');
+  const [ownerPassword, setOwnerPassword] = useState('');
   const [showOwnerPass, setShowOwnerPass] = useState(false);
 
   // Kitchen Form
-  const [kitchenUsername, setKitchenUsername] = useState('kitchen');
+  const [kitchenUsername, setKitchenUsername] = useState('dapur');
   const [kitchenShift, setKitchenShift] = useState('Shift Subuh & Pagi WITA');
-  const [kitchenPin, setKitchenPin] = useState('dapur2026');
+  const [kitchenPin, setKitchenPin] = useState('');
+
+  const fillDemoOwner = () => {
+    setErrorMsg(null);
+    setOwnerUsername('owner');
+    setOwnerPassword('TrueFreshOwner2026!');
+    showToast('Akun demo Owner diisi. Klik "Buka Dashboard Owner" untuk login JWT.');
+  };
+
+  const fillDemoKitchen = () => {
+    setErrorMsg(null);
+    setKitchenUsername('dapur');
+    setKitchenPin('DapurTrueFresh2026!');
+    showToast('Akun demo Dapur diisi. Klik "Masuk Layar Dapur" untuk login JWT.');
+  };
 
   const handleSubmit = async (e: FormEvent, role: 'OWNER' | 'KITCHEN') => {
     e.preventDefault();
     if (isSubmitting) return;
 
+    setErrorMsg(null);
     const username = (role === 'OWNER' ? ownerUsername : kitchenUsername).trim();
     const password = role === 'OWNER' ? ownerPassword : kitchenPin;
     setIsSubmitting(true);
@@ -59,18 +74,10 @@ export function LoginPage() {
       showToast(`Masuk sebagai ${authData.user.fullname} (${authData.user.role})`);
       navigate(authData.user.role === 'KITCHEN' ? '/kitchen' : '/');
     } catch (jwtErr) {
-      // Fallback kompatibilitas mode prototipe bila memakai nama tampilan lama
-      try {
-        await apiFetch('/api/v1/auth/login-sim', {
-          method: 'POST',
-          body: JSON.stringify({ role, name: username }),
-        });
-        setActiveRole(role);
-        showToast(`Masuk mode prototipe sebagai ${username} (${role})`);
-        navigate(role === 'KITCHEN' ? '/kitchen' : '/');
-      } catch {
-        showToast((jwtErr as Error).message);
-      }
+      // Tetap di halaman /login dan tampilkan pesan error tanpa fallback login-sim
+      const message = (jwtErr as Error).message || 'Username atau kata sandi salah.';
+      setErrorMsg(message);
+      showToast(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -188,6 +195,23 @@ export function LoginPage() {
               >
                 {isSubmitting ? 'Memproses...' : 'Buka Dashboard Owner'}
               </button>
+
+              <button
+                type="button"
+                onClick={fillDemoOwner}
+                className="anim mt-2.5 w-full rounded-xl border border-[#047857]/40 bg-[#ecfdf5] py-2 text-xs font-bold text-[#047857] transition hover:bg-[#d1fae5]"
+              >
+                Isi Akun Demo Owner
+              </button>
+
+              {errorMsg && !isKitchenMode && (
+                <p
+                  role="alert"
+                  className="mt-2.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-center text-xs font-semibold text-rose-600"
+                >
+                  {errorMsg}
+                </p>
+              )}
             </form>
 
             <p className="anim mt-5 text-center text-[13.5px] text-[#526861]">
@@ -195,7 +219,10 @@ export function LoginPage() {
               <button
                 type="button"
                 className="switch-btn-craft"
-                onClick={() => setIsKitchenMode(true)}
+                onClick={() => {
+                  setErrorMsg(null);
+                  setIsKitchenMode(true);
+                }}
                 data-testid="switch-to-kitchen-login"
               >
                 Beralih ke Mode Dapur
@@ -278,6 +305,23 @@ export function LoginPage() {
               <button type="submit" disabled={isSubmitting} className="btn-submit-craft anim">
                 {isSubmitting ? 'Memproses...' : 'Masuk Layar Dapur'}
               </button>
+
+              <button
+                type="button"
+                onClick={fillDemoKitchen}
+                className="anim mt-2.5 w-full rounded-xl border border-[#047857]/40 bg-[#ecfdf5] py-2 text-xs font-bold text-[#047857] transition hover:bg-[#d1fae5]"
+              >
+                Isi Akun Demo Dapur
+              </button>
+
+              {errorMsg && isKitchenMode && (
+                <p
+                  role="alert"
+                  className="mt-2.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-center text-xs font-semibold text-rose-600"
+                >
+                  {errorMsg}
+                </p>
+              )}
             </form>
 
             <p className="anim mt-5 text-center text-[13.5px] text-[#526861]">
@@ -285,7 +329,10 @@ export function LoginPage() {
               <button
                 type="button"
                 className="switch-btn-craft"
-                onClick={() => setIsKitchenMode(false)}
+                onClick={() => {
+                  setErrorMsg(null);
+                  setIsKitchenMode(false);
+                }}
                 data-testid="switch-to-owner-login"
               >
                 Kembali ke Mode Owner

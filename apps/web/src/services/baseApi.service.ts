@@ -1,7 +1,15 @@
 import { useUiStore } from '../stores/useUiStore';
 
+function redirectToLoginOnUnauthorized() {
+  const { clearAuthSession } = useUiStore.getState();
+  clearAuthSession();
+  if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+    window.location.href = '/login';
+  }
+}
+
 async function tryRefreshJwtToken(): Promise<string | null> {
-  const { refreshToken, updateAccessToken, clearAuthSession } = useUiStore.getState();
+  const { refreshToken, updateAccessToken } = useUiStore.getState();
   if (!refreshToken) return null;
 
   try {
@@ -18,7 +26,6 @@ async function tryRefreshJwtToken(): Promise<string | null> {
     };
 
     if (!res.ok || json.success === false || !json.data?.accessToken) {
-      clearAuthSession();
       return null;
     }
 
@@ -32,7 +39,7 @@ async function tryRefreshJwtToken(): Promise<string | null> {
 /**
  * Kelas dasar OOP untuk komunikasi HTTP Frontend -> Backend Express v5.
  * Menyediakan injeksi peran RBAC, JWT Bearer token + auto-refresh,
- * dukungan Idempotency-Key, dan deduplikasi request in-flight.
+ * penanganan 401 -> /login, dukungan Idempotency-Key, dan deduplikasi request in-flight.
  */
 export abstract class BaseApiService {
   private static readonly inflightByKey = new Map<string, Promise<unknown>>();
@@ -43,6 +50,8 @@ export abstract class BaseApiService {
     idempotencyKey?: string,
   ): Promise<T> {
     const state = useUiStore.getState();
+    const isAuthEndpoint = url.includes('/api/v1/authentications');
+
     const buildHeaders = (token: string | null) => {
       const headers = new Headers(init?.headers ?? {});
       headers.set('x-tf-role', state.activeRole);
@@ -71,14 +80,20 @@ export abstract class BaseApiService {
         credentials: 'include',
       });
 
-      if (res.status === 401 && state.refreshToken && !url.includes('/api/v1/authentications')) {
-        const nextToken = await tryRefreshJwtToken();
-        if (nextToken) {
-          res = await fetch(url, {
-            ...init,
-            headers: buildHeaders(nextToken),
-            credentials: 'include',
-          });
+      if (res.status === 401 && !isAuthEndpoint) {
+        if (state.refreshToken) {
+          const nextToken = await tryRefreshJwtToken();
+          if (nextToken) {
+            res = await fetch(url, {
+              ...init,
+              headers: buildHeaders(nextToken),
+              credentials: 'include',
+            });
+          }
+        }
+
+        if (res.status === 401) {
+          redirectToLoginOnUnauthorized();
         }
       }
 

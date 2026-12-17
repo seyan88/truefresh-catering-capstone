@@ -432,7 +432,7 @@ export function AnalyticsPage() {
                 </p>
               </div>
             </div>
-            <span className="rounded-full bg-[var(--surface-tint-emerald)] px-3 py-1 text-xs font-bold text-[var(--accent-pandan-ink)]">
+            <span className="rounded-full bg-[var(--surface-tint-emerald)] px-3 py-1 text-xs font-bold text-[var(--accent-pandan)]">
               Total: {totalAllPortions.toLocaleString('id-ID')} Porsi
             </span>
           </div>
@@ -798,7 +798,7 @@ export function AnalyticsPage() {
                     <p className="font-bold">{cust.customerName}</p>
                     <p className="text-[var(--ink-muted)]">{cust.activeDays} hari aktif (non-OFF)</p>
                   </div>
-                  <span className="rounded-full bg-[var(--surface-tint-emerald)] px-2.5 py-1 font-bold text-[var(--accent-pandan-ink)]">
+                  <span className="rounded-full bg-[var(--surface-tint-emerald)] px-2.5 py-1 font-bold text-[var(--accent-pandan)]">
                     {cust.totalBoxes} box
                   </span>
                 </div>
