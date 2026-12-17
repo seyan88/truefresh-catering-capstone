@@ -162,7 +162,10 @@ export class HttpOcrProvider extends BaseOcrProvider {
 
       const mimeType = input.mimeType;
 
-      if (!mimeType || !['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
+    if (
+      !mimeType ||
+      !['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(mimeType)
+    ) {
         throw new AppError(
           400,
           'ERR_UPLOAD_002',
@@ -253,15 +256,10 @@ export class HttpOcrProvider extends BaseOcrProvider {
         throw error;
       }
 
-      const message =
-        error instanceof Error
-          ? error.message
-          : 'Terjadi kesalahan yang tidak diketahui.';
-
       throw new AppError(
         502,
-          'ERR_OCR_UNAVAILABLE',
-          `Layanan OCR tidak dapat diproses: ${message}`,
+        'ERR_OCR_UNAVAILABLE',
+        'Layanan OCR sedang mengalami gangguan. Silakan coba kembali.',
       );
     }
   }

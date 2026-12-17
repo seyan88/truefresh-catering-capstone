@@ -54,7 +54,11 @@ const EnvSchema = z.object({
     .trim()
     .optional()
     .transform((v) => (v && v.length > 0 ? v : undefined)),
-  GEMINI_API_KEY: z.string().trim().min(1).optional(),
+  GEMINI_API_KEY: z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => (v && v.length > 0 ? v : undefined)),
   GEMINI_MODEL: z.string().trim().min(1).default('gemini-3.8-flash'),
   GEMINI_TIMEOUT_MS: z.coerce
     .number()

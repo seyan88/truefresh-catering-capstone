@@ -19,7 +19,7 @@ const ReceiptItemSchema = z.object({
   ingredientName: z.string().trim().min(1),
   qty: z.number().positive(),
   unit: z.string().trim().min(1),
-  unitPriceIdr: z.number().nonnegative(),
+  unitPriceIdr: z.number().nonnegative().transform((value) => Math.round(value)),
   confidence: z.number().min(0).max(1),
 });
 
@@ -166,8 +166,14 @@ export class ReceiptExtractor {
 
     let parsed: unknown;
 
+    const cleanedResponse = responseText
+      .trim()
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/\s*```$/, '')
+      .trim();
+
     try {
-      parsed = JSON.parse(responseText);
+      parsed = JSON.parse(cleanedResponse);
     } catch {
       throw new AppError(
         502,

@@ -447,7 +447,18 @@ describe('Division Integration Rooms (AI/OCR & Data Science OOP Providers)', () 
     const handwriting = await request(built.app)
       .post('/api/v1/finance/ocr-simulate')
       .set('x-tf-role', 'OWNER')
-      .send({ receiptTypeHint: 'handwriting' });
+      .field('receiptTypeHint', 'handwriting')
+      .attach(
+        'receipt',
+        Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2sAAAAASUVORK5CYII=',
+          'base64',
+        ),
+        {
+          filename: 'receipt.png',
+          contentType: 'image/png',
+        },
+      );
     expect(handwriting.status).toBe(200);
     expect(handwriting.body.data.receiptType).toBe('handwriting');
     expect(handwriting.body.data.provider).toBe('simulated-builtin');
@@ -456,7 +467,18 @@ describe('Division Integration Rooms (AI/OCR & Data Science OOP Providers)', () 
     const printed = await request(built.app)
       .post('/api/v1/finance/ocr-simulate')
       .set('x-tf-role', 'OWNER')
-      .send({ receiptTypeHint: 'printed' });
+      .field('receiptTypeHint', 'printed')
+      .attach(
+        'receipt',
+        Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2sAAAAASUVORK5CYII=',
+          'base64',
+        ),
+        {
+          filename: 'receipt.png',
+          contentType: 'image/png',
+        },
+      );
     expect(printed.status).toBe(200);
     expect(printed.body.data.receiptType).toBe('printed');
     expect(printed.body.data.merchantName).toContain('Lotte');

@@ -1,5 +1,7 @@
 
 import type { Request, Response } from 'express';
+import { unlinkSync } from 'node:fs';
+import { join } from 'node:path';
 import type { AppEnv } from '../config/env.js';
 import { BaseController } from '../core/BaseController.js';
 import type { BaseOcrProvider } from '../integrations/ai-ocr/ocr.provider.js';
@@ -51,6 +53,15 @@ export class FinanceController extends BaseController {
     req: Request,
     res: Response,
   ): Promise<void> => {
+    const files = req.files as Express.Multer.File[] | undefined;
+
+    if (!files?.length || !files[0]?.buffer?.length) {
+      throw new AppError(
+        400,
+        'ERR_UPLOAD_001',
+        'Foto nota wajib diunggah untuk proses OCR.',
+      );
+    }
     const rawHint = (
       req.body as { receiptTypeHint?: unknown } | undefined
     )?.receiptTypeHint;
@@ -66,8 +77,7 @@ export class FinanceController extends BaseController {
     };
 
     let uploadedFile: Express.Multer.File | undefined;
-
-    const files = req.files as Express.Multer.File[] | undefined;
+    let storedImageFilePath: string | undefined;
 
     if (files && files.length > 0 && files[0].buffer.length > 0) {
       uploadedFile = files[0];
@@ -86,9 +96,15 @@ export class FinanceController extends BaseController {
         widthPx: saved.widthPx,
         heightPx: saved.heightPx,
       };
-    }
 
-    // TAHAP 1: OCR menggunakan FastAPI + PaddleOCR.
+      storedImageFilePath = join(
+        this.env.UPLOAD_DIR,
+        'receipts',
+        saved.filename,
+      );
+    }
+    try {
+      // TAHAP 1: OCR menggunakan FastAPI + PaddleOCR.
     const extraction = await this.ocrProvider.extractReceipt({
       receiptType,
       imageBuffer: uploadedFile?.buffer,
@@ -157,7 +173,18 @@ export class FinanceController extends BaseController {
     };
 
     this.ok(res, result);
-  };
+  } catch (error) {
+    if (storedImageFilePath) {
+      try {
+        unlinkSync(storedImageFilePath);
+      } catch (cleanupError) {
+        console.error('Gagal menghapus file nota sementara:', cleanupError);
+      }
+    }
+
+    throw error;
+  }
+};
 
   /**
    * Menyimpan pengeluaran ke database.
