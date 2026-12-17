@@ -6,6 +6,7 @@ import type { BaseOcrProvider } from '../integrations/ai-ocr/ocr.provider.js';
 import type { ReceiptExtractor } from '../services/gemini/receipt-extractor.js';
 import type { FinanceService } from '../services/finance.service.js';
 import { sanitizeAndStoreWebP } from '../services/imageStorage.js';
+import { AppError } from '../middleware/errorHandler.js';
 
 /**
  * Controller untuk modul Keuangan, Autocomplete Bahan, dan OCR Struk.
@@ -87,33 +88,15 @@ export class FinanceController extends BaseController {
       };
     }
 
-    console.log('[FINANCE OCR] Memulai proses ekstraksi.');
-    console.log(
-      '[FINANCE OCR] Jenis nota:',
-      receiptType,
-    );
-    console.log(
-      '[FINANCE OCR] Foto diterima:',
-      Boolean(uploadedFile),
-    );
-
     // TAHAP 1: OCR menggunakan FastAPI + PaddleOCR.
     const extraction = await this.ocrProvider.extractReceipt({
       receiptType,
       imageBuffer: uploadedFile?.buffer,
       originalFilename: uploadedFile?.originalname,
+      mimeType: uploadedFile?.mimetype,
       publicPath: storedImage.publicPath,
     });
 
-    console.log(
-      '[FINANCE OCR] Provider:',
-      extraction.provider,
-    );
-
-    console.log(
-      '[FINANCE OCR] Jumlah karakter rawText:',
-      extraction.rawText?.length ?? 0,
-    );
 
     // Default untuk mode simulasi.
     let items = extraction.items;
@@ -122,20 +105,20 @@ export class FinanceController extends BaseController {
     // TAHAP 2: Ekstraksi data terstruktur menggunakan Gemini.
     if (extraction.provider === 'http-ai-ocr') {
       if (!uploadedFile) {
-        throw new Error(
+        throw new AppError(
+          400,
+          'ERR_UPLOAD_001',
           'Foto nota tidak ditemukan untuk proses OCR.',
         );
       }
 
       if (!extraction.rawText?.trim()) {
-        throw new Error(
+        throw new AppError(
+          502,
+          'ERR_OCR_EMPTY',
           'FastAPI tidak menghasilkan teks OCR. Periksa respons PaddleOCR.',
         );
       }
-
-      console.log(
-        '[FINANCE GEMINI] Mengirim rawText ke Gemini...',
-      );
 
       const geminiResult = await this.receiptExtractor.extract(
         extraction.rawText,
@@ -143,25 +126,8 @@ export class FinanceController extends BaseController {
 
       items = geminiResult.items;
       geminiStatus = 'success';
-
-      console.log(
-        '[FINANCE GEMINI] Berhasil dipanggil.',
-      );
-
-      console.log(
-        '[FINANCE GEMINI] Jumlah item:',
-        items.length,
-      );
-
-      console.log(
-        '[FINANCE GEMINI] Hasil JSON:',
-        JSON.stringify(geminiResult, null, 2),
-      );
-    } else {
-      console.log(
-        '[FINANCE GEMINI] Dilewati karena provider menggunakan mode simulasi.',
-      );
     }
+
 
     // TAHAP 3: Kirim hasil ke frontend.
     const result = {
@@ -189,10 +155,6 @@ export class FinanceController extends BaseController {
       provider: extraction.provider,
       geminiStatus,
     };
-
-    console.log(
-      '[FINANCE OCR] Proses selesai.',
-    );
 
     this.ok(res, result);
   };

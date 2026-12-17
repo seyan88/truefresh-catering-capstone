@@ -1,6 +1,7 @@
 
 import type { AppEnv } from '../../config/env.js';
 import { todayIsoWita } from '../../db/seed.js';
+import { AppError } from '../../middleware/errorHandler.js';
 
 // Data item hasil ekstraksi OCR atau Gemini
 export interface OcrReceiptItem {
@@ -22,6 +23,7 @@ export interface OcrExtractionInput {
   receiptType: 'printed' | 'handwriting';
   imageBuffer?: Buffer;
   originalFilename?: string;
+  mimeType?: string;
   publicPath: string;
 }
 
@@ -128,23 +130,15 @@ interface FastApiOcrResponse {
   data?: {
     rawText?: string;
     totalLines?: number;
-    lines?: Array<{
-      text?: string;
-      confidence?: number;
-    }>;
+    lines?: Array<{ text?: string; confidence?: number }>;
     avgConfidence?: number;
-    processingTime?: number;
   };
+  processingTime?: number;
 }
 
 // Provider HTTP untuk menghubungkan Express dengan FastAPI PaddleOCR
 export class HttpOcrProvider extends BaseOcrProvider {
   readonly providerName = 'http-ai-ocr';
-
-  private readonly fallback = new SimulatedOcrProvider(
-    'simulated-fallback',
-  );
-
   constructor(
     private readonly baseUrl: string,
     private readonly timeoutMs: number,
@@ -166,18 +160,25 @@ export class HttpOcrProvider extends BaseOcrProvider {
       // Membuat multipart/form-data
       const formData = new FormData();
 
+      const mimeType = input.mimeType;
+
+      if (!mimeType || !['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
+        throw new AppError(
+          400,
+          'ERR_UPLOAD_002',
+          'Format foto nota harus JPG, JPEG, PNG, atau WebP.',
+        );
+      }
+
       const imageBlob = new Blob(
         [new Uint8Array(input.imageBuffer)],
-        {
-          type: 'image/webp',
-        },
+        { type: mimeType },
       );
 
-      // Nama field harus sesuai dengan FastAPI Widzar
       formData.append(
         'file',
         imageBlob,
-        input.originalFilename ?? 'nota.webp',
+        input.originalFilename ?? 'nota',
       );
 
       // Mengirim foto ke FastAPI
@@ -241,20 +242,27 @@ export class HttpOcrProvider extends BaseOcrProvider {
             ? data.avgConfidence
             : undefined,
         processingTime:
-          typeof data.processingTime === 'number' &&
-          Number.isFinite(data.processingTime)
-            ? data.processingTime
+          typeof body.processingTime === 'number' &&
+          Number.isFinite(body.processingTime)
+            ? body.processingTime
             : undefined,
         provider: this.providerName,
       };
     } catch (error) {
-  console.error('GAGAL PROSES OCR FASTAPI:', error);
+      if (error instanceof AppError) {
+        throw error;
+      }
 
-  throw new Error(
-    `OCR FastAPI gagal: ${
-      error instanceof Error ? error.message : String(error)
-    }`,
-  );
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Terjadi kesalahan yang tidak diketahui.';
+
+      throw new AppError(
+        502,
+          'ERR_OCR_UNAVAILABLE',
+          `Layanan OCR tidak dapat diproses: ${message}`,
+      );
     }
   }
 }
@@ -264,7 +272,7 @@ export function createOcrProvider(env: AppEnv): BaseOcrProvider {
   if (env.AI_OCR_SERVICE_URL) {
     return new HttpOcrProvider(
       env.AI_OCR_SERVICE_URL,
-      env.INTEGRATION_TIMEOUT_MS,
+      env.OCR_TIMEOUT_MS,
     );
   }
 

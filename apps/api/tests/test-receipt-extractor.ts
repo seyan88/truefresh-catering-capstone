@@ -1,6 +1,6 @@
 
-import { loadEnv } from '../../config/env.js';
-import { ReceiptExtractor } from './receipt-extractor.js';
+import { loadEnv } from '../src/config/env.js';
+import { ReceiptExtractor } from '../src/services/gemini/receipt-extractor.js';
 
 const rawText = `
 KOMODO GROSIR
