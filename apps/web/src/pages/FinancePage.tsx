@@ -99,7 +99,7 @@ export function FinancePage() {
       setReceiptDate(res.receiptDate);
       setReceiptImagePath(res.receiptImagePath);
       setItems(res.items);
-      showToast(`OCR berhasil mengekstrak ${res.items.length} item.`);
+      showToast(`Simulasi OCR (${res.receiptType}) berhasil mengekstrak ${res.items.length} item.`);
     },
     onError: (err: Error) => showToast(err.message),
   });
