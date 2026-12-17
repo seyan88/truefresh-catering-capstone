@@ -51,6 +51,8 @@ export abstract class BaseApiService {
   ): Promise<T> {
     const state = useUiStore.getState();
     const isAuthEndpoint = url.includes('/api/v1/authentications');
+    const isReviewPinEndpoint =
+      url.includes('/api/v1/review-auth/') || url.includes('/api/v1/reviews');
 
     const buildHeaders = (token: string | null) => {
       const headers = new Headers(init?.headers ?? {});
@@ -80,7 +82,7 @@ export abstract class BaseApiService {
         credentials: 'include',
       });
 
-      if (res.status === 401 && !isAuthEndpoint) {
+      if (res.status === 401 && !isAuthEndpoint && !isReviewPinEndpoint) {
         if (state.refreshToken) {
           const nextToken = await tryRefreshJwtToken();
           if (nextToken) {
@@ -91,10 +93,6 @@ export abstract class BaseApiService {
             });
           }
         }
-
-        if (res.status === 401) {
-          redirectToLoginOnUnauthorized();
-        }
       }
 
       const json = (await res.json().catch(() => ({}))) as {
@@ -102,6 +100,15 @@ export abstract class BaseApiService {
         data?: T;
         error?: { code?: string; message?: string };
       };
+
+      if (
+        res.status === 401 &&
+        !isAuthEndpoint &&
+        !isReviewPinEndpoint &&
+        json.error?.code !== 'ERR_PIN_001'
+      ) {
+        redirectToLoginOnUnauthorized();
+      }
 
       if (!res.ok || json.success === false) {
         throw new Error(json.error?.message || `Request gagal (${res.status})`);

@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { BookOpen, Eye, EyeOff, KeyRound, MousePointerClick, User, UtensilsCrossed } from 'lucide-react';
 import { apiFetch } from '../lib/apiClient';
 import { useUiStore, type AuthUser } from '../stores/useUiStore';
-import { FloatingReviewDrawer } from '../components/FloatingReviewDrawer';
 import '../styles/login-craft.css';
 
 interface AuthLoginResponse {
@@ -386,8 +385,6 @@ export function LoginPage() {
           </div>
         </section>
       )}
-
-      <FloatingReviewDrawer />
     </div>
   );
 }

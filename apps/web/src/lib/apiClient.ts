@@ -39,6 +39,8 @@ async function tryRefreshAccessToken(): Promise<string | null> {
 export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
   const state = useUiStore.getState();
   const isAuthEndpoint = url.includes('/api/v1/authentications');
+  const isReviewPinEndpoint =
+    url.includes('/api/v1/review-auth/') || url.includes('/api/v1/reviews');
 
   const buildHeaders = (token: string | null) => {
     const headers = new Headers(init?.headers ?? {});
@@ -58,8 +60,8 @@ export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
     credentials: 'include',
   });
 
-  // Auto-refresh JWT jika menerima 401 pada endpoint non-login
-  if (res.status === 401 && !isAuthEndpoint) {
+  // Auto-refresh JWT jika menerima 401 pada endpoint non-login & non-review/PIN
+  if (res.status === 401 && !isAuthEndpoint && !isReviewPinEndpoint) {
     if (state.refreshToken) {
       const newAccessToken = await tryRefreshAccessToken();
       if (newAccessToken) {
@@ -70,11 +72,6 @@ export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
         });
       }
     }
-
-    // Jika tetap 401 setelah refresh (atau tidak punya refreshToken), bersihkan sesi & arahkan ke /login
-    if (res.status === 401) {
-      redirectToLoginOnUnauthorized();
-    }
   }
 
   const json = (await res.json().catch(() => ({}))) as {
@@ -82,6 +79,16 @@ export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
     data?: T;
     error?: { code?: string; message?: string };
   };
+
+  // Jika tetap 401 selain auth, review/PIN, dan ERR_PIN_001 -> bersihkan sesi & arahkan ke /login
+  if (
+    res.status === 401 &&
+    !isAuthEndpoint &&
+    !isReviewPinEndpoint &&
+    json.error?.code !== 'ERR_PIN_001'
+  ) {
+    redirectToLoginOnUnauthorized();
+  }
 
   if (!res.ok || json.success === false) {
     throw new Error(json.error?.message || `Request gagal (${res.status})`);
