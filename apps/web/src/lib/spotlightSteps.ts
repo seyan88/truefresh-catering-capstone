@@ -36,13 +36,6 @@ const SPOTLIGHT_MAP: Record<string, SpotlightStep[]> = {
   ],
   '/': [
     {
-      id: 'overview-internal-bar',
-      selector: '[data-testid="capstone-internal-review-bar"]',
-      title: 'Zona Khusus Tim Pengembang Capstone',
-      purpose:
-        'Bilah gelap paling atas ini adalah alat evaluasi internal tim (bukan fitur untuk pelanggan/UMKM) untuk membuka Papan Review atau Tur Tim.',
-    },
-    {
       id: 'overview-go-orders',
       selector: '[data-testid="btn-overview-go-orders"]',
       title: 'Menuju Antrean Pesanan Harian',

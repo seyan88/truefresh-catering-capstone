@@ -8,17 +8,17 @@ import {
   ClipboardList,
   LayoutDashboard,
   LogIn,
-  MessageSquare,
-  MessageSquarePlus,
+  LogOut,
   Moon,
   MousePointerClick,
   Printer,
   Sun,
+  UserCog,
   Wallet,
 } from 'lucide-react';
+import { apiFetch } from '../lib/apiClient';
 import { useUiStore, type ColorSchemePref } from '../stores/useUiStore';
 import { useWaPullSandboxStore } from '../stores/useWaPullSandboxStore';
-import { FloatingReviewDrawer } from './FloatingReviewDrawer';
 import { RouteAutoRestoreGuard } from './RouteAutoRestoreGuard';
 
 interface NavItem {
@@ -35,6 +35,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/kitchen', label: 'Dapur', icon: ChefHat },
   { to: '/finance', label: 'Keuangan & OCR', icon: Wallet, ownerOnly: true },
   { to: '/analytics', label: 'Analitik DS', icon: BarChart3, ownerOnly: true },
+  { to: '/staff', label: 'Manajemen Staf', icon: UserCog, ownerOnly: true },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -43,9 +44,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const {
     activeRole,
     setActiveRole,
+    authUser,
+    refreshToken,
+    clearAuthSession,
+    showToast,
     colorScheme,
     setColorScheme,
-    setReviewDrawerOpen,
     openGuide,
     startSpotlightTour,
     toastMessage,
@@ -54,7 +58,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pulledCount = useWaPullSandboxStore((s) => s.pulledOrders.length);
   const activeTransitionRef = useRef<{ skipTransition?: () => void; finished?: Promise<void> } | null>(null);
 
-  // Isolated Lenis Smooth Scroll (menghormati prefers-reduced-motion & dialog/table internal scroll)
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const lenis = new Lenis({
@@ -80,7 +83,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Rapid-Click Safe View Transition Navigation (modern-web-guidance + ECC 1.2)
   const navigateSmooth = (to: string) => {
     if (location.pathname === to) return;
     const doc = document as Document & {
@@ -111,6 +113,22 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   };
 
+  const handleLogout = async () => {
+    if (refreshToken) {
+      try {
+        await apiFetch('/api/v1/authentications', {
+          method: 'DELETE',
+          body: JSON.stringify({ refreshToken }),
+        });
+      } catch {
+        // tetap bersihkan sesi lokal walau token sudah kedaluwarsa
+      }
+    }
+    clearAuthSession();
+    showToast('Sesi login berhasil diakhiri');
+    navigateSmooth('/login');
+  };
+
   const cycleTheme = () => {
     const isCurrentlyDark =
       colorScheme === 'dark' ||
@@ -125,58 +143,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh flex flex-col">
       <RouteAutoRestoreGuard />
 
-      {/* Bilah Alat Review Internal Tim Capstone (Terpisah jelas dari modul web True Fresh Catering) */}
-      <aside
-        data-testid="capstone-internal-review-bar"
-        aria-label="Alat Review Internal Tim Capstone"
-        className="no-print border-b-2 border-amber-400/80 bg-[#161c26] px-4 py-2 text-[#f4f1ea]"
-      >
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold tracking-wider uppercase text-[#161c26]">
-              Internal Tim Capstone
-            </span>
-            <span className="text-slate-200">
-              Ruang review revisi UI/UX tim (bukan fitur aplikasi True Fresh Catering)
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-testid="btn-open-team-guide"
-              onClick={() => openGuide({ audience: 'TIM', route: location.pathname })}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-500/70 bg-white/5 px-3 py-1 text-xs font-semibold text-slate-200 transition hover:bg-white/15"
-            >
-              <BookOpen className="h-3.5 w-3.5 text-amber-300" />
-              <span>Panduan Tim</span>
-            </button>
-            <button
-              type="button"
-              data-testid="btn-open-review-hub"
-              onClick={() => navigateSmooth('/review-hub')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold transition ${
-                location.pathname === '/review-hub'
-                  ? 'bg-amber-400 text-[#161c26]'
-                  : 'border border-amber-400/60 bg-white/10 text-amber-200 hover:bg-white/15'
-              }`}
-            >
-              <MessageSquare className="h-3.5 w-3.5" />
-              <span>Papan Review Tim</span>
-            </button>
-            <button
-              type="button"
-              data-testid="btn-top-review-drawer"
-              onClick={() => setReviewDrawerOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-1 text-xs font-extrabold text-[#161c26] transition hover:bg-amber-300"
-            >
-              <MessageSquarePlus className="h-3.5 w-3.5" />
-              <span>Review Halaman Ini</span>
-            </button>
-          </div>
-        </div>
-      </aside>
-
       <header className="no-print sticky top-0 z-30 border-b border-[var(--divider-soft)] bg-[var(--surface-canvas)]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-4 py-3 md:flex-nowrap">
           <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
@@ -190,7 +156,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               </span>
               <div>
                 <p className="font-serif text-sm font-bold leading-tight">True Fresh Catering</p>
-                <p className="text-[11px] text-[var(--ink-muted)]">Bali Ops · Prototipe Review Tim</p>
+                <p className="text-[11px] text-[var(--ink-muted)]">
+                  {authUser ? `${authUser.fullname} (${authUser.role})` : 'Bali Ops · Prototipe Review Tim'}
+                </p>
               </div>
             </button>
 
@@ -202,37 +170,38 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Quick Role Switcher (Keputusan /grill-me #2) */}
-            <div
-              role="group"
-              aria-label="Quick Role Switcher"
-              className="inline-flex rounded-xl bg-[var(--surface-step-1)] p-1 text-xs font-semibold"
-            >
-              <button
-                type="button"
-                onClick={() => handleRoleSwitch('OWNER')}
-                aria-pressed={activeRole === 'OWNER'}
-                className={`rounded-lg px-2.5 py-1 transition ${
-                  activeRole === 'OWNER'
-                    ? 'bg-[var(--accent-pandan)] text-[var(--accent-pandan-ink)]'
-                    : 'text-[var(--ink-muted)]'
-                }`}
+            {!authUser && (
+              <div
+                role="group"
+                aria-label="Quick Role Switcher"
+                className="inline-flex rounded-xl bg-[var(--surface-step-1)] p-1 text-xs font-semibold"
               >
-                Mode Owner
-              </button>
-              <button
-                type="button"
-                onClick={() => handleRoleSwitch('KITCHEN')}
-                aria-pressed={activeRole === 'KITCHEN'}
-                className={`rounded-lg px-2.5 py-1 transition ${
-                  activeRole === 'KITCHEN'
-                    ? 'bg-[var(--accent-pandan)] text-[var(--accent-pandan-ink)]'
-                    : 'text-[var(--ink-muted)]'
-                }`}
-              >
-                Mode Dapur
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => handleRoleSwitch('OWNER')}
+                  aria-pressed={activeRole === 'OWNER'}
+                  className={`rounded-lg px-2.5 py-1 transition ${
+                    activeRole === 'OWNER'
+                      ? 'bg-[var(--accent-pandan)] text-[var(--accent-pandan-ink)]'
+                      : 'text-[var(--ink-muted)]'
+                  }`}
+                >
+                  Mode Owner
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleRoleSwitch('KITCHEN')}
+                  aria-pressed={activeRole === 'KITCHEN'}
+                  className={`rounded-lg px-2.5 py-1 transition ${
+                    activeRole === 'KITCHEN'
+                      ? 'bg-[var(--accent-pandan)] text-[var(--accent-pandan-ink)]'
+                      : 'text-[var(--ink-muted)]'
+                  }`}
+                >
+                  Mode Dapur
+                </button>
+              </div>
+            )}
 
             <button
               type="button"
@@ -265,14 +234,25 @@ export function AppShell({ children }: { children: ReactNode }) {
               {colorScheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
 
-            <button
-              type="button"
-              onClick={() => navigateSmooth('/login')}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--surface-step-1)] px-3 py-2 text-xs font-semibold hover:bg-[var(--surface-tint-emerald)]"
-            >
-              <LogIn className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">UI Login</span>
-            </button>
+            {authUser ? (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--surface-step-1)] px-3 py-2 text-xs font-semibold hover:bg-rose-500/15 hover:text-rose-400"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Keluar</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigateSmooth('/login')}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--surface-step-1)] px-3 py-2 text-xs font-semibold hover:bg-[var(--surface-tint-emerald)]"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">UI Login</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -318,10 +298,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           {toastMessage}
         </div>
       )}
-
-      <div className="no-print">
-        <FloatingReviewDrawer />
-      </div>
     </div>
   );
 }

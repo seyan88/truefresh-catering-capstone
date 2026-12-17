@@ -25,11 +25,6 @@ export function OverviewPage() {
     queryFn: () => apiFetch<FinanceSummaryDTO>('/api/v1/finance/summary'),
   });
 
-  const { data: reviewSummary } = useQuery({
-    queryKey: ['reviews', 'summary'],
-    queryFn: () => apiFetch<{ byStatus: Record<string, number> }>('/api/v1/reviews/summary'),
-  });
-
   const allOrders = isPulled ? [...pulledOrders, ...baselineOrders] : baselineOrders;
   const draftCount = allOrders.filter((o) => o.status === 'DRAFT_PENDING_REVIEW').length;
   const confirmedOrders = allOrders.filter((o) => o.status === 'CONFIRMED');
@@ -51,10 +46,10 @@ export function OverviewPage() {
               Kendali Harian · {today} WITA
             </p>
             <h1 className="page-headline text-3xl sm:text-4xl">
-              Rekap Dapur &amp; Kas Hari Ini
+              Rekap Dapur & Kas Hari Ini
             </h1>
             <p className="max-w-xl text-sm leading-relaxed text-[var(--ink-muted)]">
-              Pantau draf pesanan dari WhatsApp, pastikan seluruh box tersinkron ke jadwal masak &amp; stiker thermal 70x50mm, serta jaga margin bersih harian.
+              Pantau draf pesanan dari WhatsApp, pastikan seluruh box tersinkron ke jadwal masak & stiker thermal 70x50mm, serta jaga margin bersih harian.
             </p>
           </div>
 
@@ -120,13 +115,13 @@ export function OverviewPage() {
         </div>
       </section>
 
-      {/* Antrean Prioritas + Status Kolaborasi Review Tim */}
+      {/* Antrean Prioritas Penuh */}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="tone-panel p-6 lg:col-span-8">
+        <div className="tone-panel p-6 lg:col-span-12">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="font-serif text-xl font-bold">Antrean Pesanan Aktif</h2>
             <Link to="/orders" className="text-xs font-semibold text-[var(--accent-pandan)] underline">
-              Kelola Semua &rarr;
+              Kelola Semua →
             </Link>
           </div>
           <div className="space-y-3">
@@ -163,39 +158,6 @@ export function OverviewPage() {
               </div>
             ))}
           </div>
-        </div>
-
-        <div className="tone-band flex flex-col justify-between border-2 border-amber-500/45 p-6 lg:col-span-4">
-          <div className="space-y-3">
-            <span className="inline-block rounded bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold tracking-widest uppercase text-[#161c26]">
-              Alat Internal Tim (Bukan Fitur Web)
-            </span>
-            <h2 className="font-serif text-xl font-bold">Papan Revisi Before / After</h2>
-            <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
-              Sulastian, Vani, Axel, Jihan, Widzar, Ilyasa, dan Owner dapat mengomentari halaman mana pun lewat tombol mengambang di pojok kanan bawah.
-            </p>
-            <div className="space-y-2 pt-2">
-              <div className="flex items-center justify-between rounded-xl bg-[var(--surface-step-2)] px-4 py-2.5 text-xs">
-                <span className="font-semibold text-[var(--accent-spice)]">Tiket Baru &amp; Diproses</span>
-                <span className="font-serif text-xl font-bold">
-                  {(reviewSummary?.byStatus?.BARU ?? 0) + (reviewSummary?.byStatus?.DIPROSES ?? 0)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between px-1 text-xs text-[var(--ink-muted)]">
-                <span>Tiket Selesai Dikerjakan</span>
-                <span className="font-mono font-bold text-[var(--accent-pandan)]">
-                  {reviewSummary?.byStatus?.SELESAI ?? 0} selesai
-                </span>
-              </div>
-            </div>
-          </div>
-          <Link
-            to="/review-hub"
-            className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--surface-step-2)] px-4 py-2.5 text-xs font-bold hover:bg-[var(--surface-tint-emerald)]"
-          >
-            <span>Buka /review-hub</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
         </div>
       </section>
     </div>

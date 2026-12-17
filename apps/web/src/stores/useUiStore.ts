@@ -4,11 +4,56 @@ import type { TeamReviewer, UserRole } from '@truefresh/shared';
 export type ColorSchemePref = 'light dark' | 'light' | 'dark';
 export type GuideAudience = 'UMKM' | 'TIM';
 
+export interface AuthUser {
+  id: string;
+  username: string;
+  fullname: string;
+  role: UserRole;
+  isActive: boolean;
+}
+
 const GUIDE_SEEN_KEY = 'tf_guide_seen_v1';
+const AUTH_STORAGE_KEY = 'tf_jwt_auth_v1';
+
+interface StoredAuth {
+  accessToken: string | null;
+  refreshToken: string | null;
+  user: AuthUser | null;
+}
+
+function getInitialAuth(): StoredAuth {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return { accessToken: null, refreshToken: null, user: null };
+    const parsed = JSON.parse(raw) as StoredAuth;
+    return {
+      accessToken: parsed.accessToken ?? null,
+      refreshToken: parsed.refreshToken ?? null,
+      user: parsed.user ?? null,
+    };
+  } catch {
+    return { accessToken: null, refreshToken: null, user: null };
+  }
+}
+
+function persistAuth(auth: StoredAuth): void {
+  try {
+    if (!auth.accessToken && !auth.refreshToken && !auth.user) {
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+    } else {
+      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(auth));
+    }
+  } catch {
+    // ignore storage restriction
+  }
+}
 
 interface UiState {
   colorScheme: ColorSchemePref;
   activeRole: UserRole;
+  accessToken: string | null;
+  refreshToken: string | null;
+  authUser: AuthUser | null;
   isReviewDrawerOpen: boolean;
   isGuideOpen: boolean;
   guideAudience: GuideAudience;
@@ -23,6 +68,9 @@ interface UiState {
   toastMessage: string | null;
   setColorScheme: (pref: ColorSchemePref) => void;
   setActiveRole: (role: UserRole) => void;
+  setAuthSession: (payload: { accessToken: string; refreshToken: string; user: AuthUser }) => void;
+  updateAccessToken: (accessToken: string) => void;
+  clearAuthSession: () => void;
   setReviewDrawerOpen: (open: boolean) => void;
   openGuide: (opts?: { audience?: GuideAudience; route?: string }) => void;
   closeGuide: () => void;
@@ -61,9 +109,14 @@ function persistGuideSeen(): void {
   }
 }
 
-export const useUiStore = create<UiState>((set) => ({
+const initialAuth = getInitialAuth();
+
+export const useUiStore = create<UiState>((set, get) => ({
   colorScheme: getInitialColorScheme(),
-  activeRole: 'OWNER',
+  activeRole: initialAuth.user?.role ?? 'OWNER',
+  accessToken: initialAuth.accessToken,
+  refreshToken: initialAuth.refreshToken,
+  authUser: initialAuth.user,
   isReviewDrawerOpen: false,
   isGuideOpen: false,
   guideAudience: 'UMKM',
@@ -93,6 +146,32 @@ export const useUiStore = create<UiState>((set) => ({
   },
 
   setActiveRole: (role) => set({ activeRole: role }),
+
+  setAuthSession: ({ accessToken, refreshToken, user }) => {
+    persistAuth({ accessToken, refreshToken, user });
+    set({
+      accessToken,
+      refreshToken,
+      authUser: user,
+      activeRole: user.role,
+    });
+  },
+
+  updateAccessToken: (accessToken) => {
+    const { refreshToken, authUser } = get();
+    persistAuth({ accessToken, refreshToken, user: authUser });
+    set({ accessToken });
+  },
+
+  clearAuthSession: () => {
+    persistAuth({ accessToken: null, refreshToken: null, user: null });
+    set({
+      accessToken: null,
+      refreshToken: null,
+      authUser: null,
+    });
+  },
+
   setReviewDrawerOpen: (open) => set({ isReviewDrawerOpen: open }),
 
   openGuide: (opts) =>
@@ -129,6 +208,7 @@ export const useUiStore = create<UiState>((set) => ({
   setSpotlightStepIndex: (idx) => set({ spotlightStepIndex: Math.max(0, idx) }),
 
   setReviewerSession: (unlocked, reviewerName) => set({ reviewerSession: { unlocked, reviewerName } }),
+
   showToast: (msg) => {
     set({ toastMessage: msg });
     setTimeout(() => {
