@@ -39,14 +39,12 @@ export const APP_GUIDE_STEPS: GuideStepItem[] = [
     tim: {
       sudahDibuat: [
         'UI dual-panel diagonal bergaya Emerald dan Gold dengan proteksi aksesibilitas inert untuk layar yang tersembunyi.',
-        'Simulasi endpoint POST /api/v1/auth/login-sim untuk mengatur peran aktif OWNER atau KITCHEN.',
+        'Autentikasi JWT melalui POST /api/v1/authentications untuk mengatur peran aktif OWNER atau KITCHEN.',
       ],
       kontrakDanAturan: [
-        'Pada upgrade backend Express produksi nanti, simulasi login akan diganti autentikasi password ter-hash (argon2/bcrypt) serta cookie HttpOnly.',
         'Role KITCHEN diblokir keras oleh middleware RBAC pada endpoint /api/v1/finance/* dan proyeksi DTO /api/v1/kitchen/prep.',
       ],
-      aksiReview:
-        'Buka laci Review Halaman (PIN Tim: 202606) melalui bilah atas INTERNAL TIM CAPSTONE bila ada masukan terkait keterbacaan atau alur login.',
+      aksiReview: 'Pastikan alur login Owner maupun Dapur berjalan mulus dan mudah dipahami.',
     },
   },
   {
@@ -71,10 +69,9 @@ export const APP_GUIDE_STEPS: GuideStepItem[] = [
     tim: {
       sudahDibuat: [
         'Agregasi real-time menggabungkan pesanan permanen SQLite dengan sandbox tarikan chat WA sementara di frontend.',
-        'Kartu pendamping Papan Revisi Before/After diberi penanda kuning khusus Internal Tim agar tidak tertukar dengan metrik UMKM.',
       ],
       kontrakDanAturan: [
-        'Mengambil GET /api/v1/orders, GET /api/v1/finance/summary, dan GET /api/v1/reviews/summary.',
+        'Mengambil GET /api/v1/orders dan GET /api/v1/finance/summary.',
         'Semua angka pada sandbox WA otomatis ikut terhitung pada KPI box aktif saat tombol Setujui Pesanan ditekan.',
       ],
       aksiReview:
@@ -99,7 +96,7 @@ export const APP_GUIDE_STEPS: GuideStepItem[] = [
       caraPakai: [
         'Klik "Tarik Data Chat WA" untuk memuat contoh tarikan chat hari ini, lalu periksa dan klik "Setujui Pesanan" pada order yang valid.',
         'Jika ada pesanan masuk manual lewat chat, klik "Tambah Manual" lalu tempel format balasan WA pelanggan ke kotak "Input Copy/Paste Chat" dan tekan Simpan ke Antrean.',
-        'Data tarikan chat bersifat sementara untuk simulasi: jika kamu berpindah ke Analitik DS atau Papan Review Tim, daftar tarikan otomatis dikosongkan kembali.',
+        'Data tarikan chat bersifat sementara untuk simulasi: jika kamu berpindah ke halaman lain, daftar tarikan otomatis dikosongkan kembali.',
       ],
     },
     tim: {
@@ -113,7 +110,7 @@ export const APP_GUIDE_STEPS: GuideStepItem[] = [
         'Tim AE dapat menyambungkan ekstraktor LLM/NLP ke kontrak POST /api/v1/orders/parse-wa tanpa mengubah UI.',
       ],
       aksiReview:
-        'Uji menempelkan chat 1 paket maupun multi-paket ke "Input Copy/Paste Chat", lalu laporkan di Review Halaman jika ada variasi format chat pelanggan di Bali yang belum tertangkap.',
+        'Uji menempelkan chat 1 paket maupun multi-paket ke "Input Copy/Paste Chat" untuk memastikan seluruh format pelanggan di Bali tertangkap.',
     },
   },
   {
@@ -179,7 +176,7 @@ export const APP_GUIDE_STEPS: GuideStepItem[] = [
         'Seluruh teks rupiah pada DOM dicek bernilai nol oleh pengujian otomatis.',
       ],
       aksiReview:
-        'Pastikan tim dapur (Owner Simri) nyaman dengan ukuran huruf ringkasan paket dan penekanan warna pada catatan pantangan.',
+        'Pastikan tim dapur nyaman dengan ukuran huruf ringkasan paket dan penekanan warna pada catatan pantangan.',
     },
   },
   {
@@ -187,7 +184,7 @@ export const APP_GUIDE_STEPS: GuideStepItem[] = [
     shortLabel: 'Keuangan & OCR',
     title: 'Keuangan & OCR Nota Pasar',
     ownerDivisions: 'FS + AE (Scan Struk Cetak & Nota Tulis Tangan)',
-    summary: 'Rekap arus kas harian, unggah nota belanja untuk simulasi ekstraksi OCR, dan master bahan autocomplete.',
+    summary: 'Rekap arus kas harian, unggah nota belanja untuk ekstraksi OCR, dan master bahan autocomplete.',
     umkm: {
       tujuan:
         'Mengubah tumpukan foto struk toko dan nota tulisan tangan pasar tradisional menjadi catatan pengeluaran yang terhubung dengan pemasukan dari pesanan yang disetujui.',
@@ -197,28 +194,28 @@ export const APP_GUIDE_STEPS: GuideStepItem[] = [
         'Input pengeluaran manual dengan autocomplete Master Bahan (misal Beras, Ayam Kampung, Kemasan Box) untuk menjaga konsistensi nama bahan.',
       ],
       caraPakai: [
-        'Klik tombol pindai nota untuk mengunggah foto nota belanja (otomatis dikompres WebP ringan di bawah 400 KB agar hemat kuota).',
+        'Klik tombol pindai nota untuk mengunggah foto nota belanja (otomatis dikompres WebP ringan agar hemat kuota).',
         'Periksa item hasil bacaan OCR, koreksi angka bila tingkat keyakinan rendah, lalu simpan ke buku kas.',
       ],
     },
     tim: {
       sudahDibuat: [
-        'Kompresi 2 profil WebP (Profil OCR Nota maks 1600px <= 400 KB) di browser + re-encode Sharp di backend dengan penghapusan metadata EXIF dan blokir berkas SVG.',
-        'Integrasi 46 dataset nota lapangan (printed dan handwriting) ke dalam skema POST /api/v1/finance/ocr-simulate.',
+        'Kompresi 2 profil WebP (Profil OCR Nota sisi terpanjang maks 1600px <= 400 KB) di browser + re-encode Sharp di backend dengan penghapusan metadata EXIF dan blokir berkas SVG.',
+        'Integrasi layanan OCR dan ekstraksi item ke dalam endpoint POST /api/v1/finance/ocr-simulate.',
       ],
       kontrakDanAturan: [
-        'Klik "Lihat JSON Contract" di halaman ini untuk menyamakan format input/output layanan OCR buatan tim AE.',
+        'Klik "Lihat JSON Contract" di halaman ini untuk menyamakan format input/output layanan OCR.',
         'Akses endpoint keuangan ditolak dengan status 403 ERR_RBAC_001 bila diakses oleh sesi KITCHEN.',
       ],
       aksiReview:
-        'Tim AE dapat menguji foto nota pasar tulisan tangan asli dari folder Google Drive dan mengecek kesesuaian skema item OCR.',
+        'Uji unggah foto nota pasar asli dan pastikan notifikasi error inline muncul rapi bila layanan OCR sedang gangguan.',
     },
   },
   {
     route: '/analytics',
     shortLabel: 'Analitik DS',
     title: 'Analitik & Proyeksi DS',
-    ownerDivisions: 'FS + DS (Axel & Jihan)',
+    ownerDivisions: 'FS + DS',
     summary: 'Papan visualisasi kontribusi paket, proyeksi kebutuhan bahan baku, dan distribusi margin periode berjalan.',
     umkm: {
       tujuan:
@@ -235,46 +232,13 @@ export const APP_GUIDE_STEPS: GuideStepItem[] = [
     },
     tim: {
       sudahDibuat: [
-        'Endpoint GET /api/v1/analytics/overview dengan cache in-memory TTL anti-stampede serta dialog JSON Contract untuk tim Data Science.',
+        'Endpoint GET /api/v1/analytics/overview dengan cache in-memory TTL anti-stampede serta dialog JSON Contract.',
       ],
       kontrakDanAturan: [
-        'Axel dan Jihan dapat menyuplai hasil model forecasting kebutuhan bahan dan tren margin ke format payload analytics/overview.',
         'Rute /analytics termasuk non-pesanan dalam RouteAutoRestoreGuard sehingga sandbox WA reset otomatis saat halaman ini dibuka.',
       ],
       aksiReview:
-        'Tim DS silakan buka "Lihat JSON Contract" di halaman Analitik DS untuk memastikan seluruh metrik model prediksi sudah terwakili.',
-    },
-  },
-  {
-    route: '/review-hub',
-    shortLabel: 'Review Tim',
-    title: 'Zona Review Internal Tim Capstone',
-    ownerDivisions: 'Internal Tim (FS, DS, AE, Owner)',
-    summary: 'Ruang kolaborasi terpisah untuk mencatat bug, saran UI, dan foto Before/After di setiap halaman.',
-    umkm: {
-      tujuan:
-        'Alat bantu khusus selama masa pengembangan prototipe agar Owner Simri dan tim pengembang bisa menandai bagian layar yang masih membingungkan langsung sambil menyertakan tangkapan layar.',
-      yangAdaDiHalaman: [
-        'Bilah gelap berlabel INTERNAL TIM CAPSTONE di paling atas layar dan tombol melayang TIM Review Halaman di pojok kanan bawah.',
-        'Fitur Auto-Capture Layar (mengambil tangkapan layar halaman aktif secara otomatis) atau unggah/tempel foto Ctrl+V.',
-        'Papan Rekap /review-hub berisi slider perbandingan Before/After serta filter per halaman, pembuat catatan, dan status tiket.',
-      ],
-      caraPakai: [
-        'Saat menemukan tombol atau tulisan yang kurang jelas di halaman mana pun, klik "Review Halaman Ini" di pojok kanan atas atau bawah.',
-        'Masukkan PIN Tim (202606), pilih nama kamu (misal Simri - Owner UMKM), tulis catatan singkat lalu kirim.',
-      ],
-    },
-    tim: {
-      sudahDibuat: [
-        'Dipisahkan secara visual dari modul catering True Fresh Catering menggunakan palet gelap navy-amber dan dikeluarkan dari tab navigasi UMKM.',
-        'Mendukung upload 2 slot foto WebP terkompresi <= 150 KB (Before dan After) yang tersimpan permanen di server Docker meskipun sandbox pesanan di-reset.',
-      ],
-      kontrakDanAturan: [
-        'Autentikasi PIN Tim diverifikasi di server dengan cookie bertanda tangan serta rate-limiter 5 kali percobaan gagal per IP.',
-        'Semua foto revisi disimpan di disk (/uploads/reviews/*.webp) dengan nama acak dan nol BLOB di SQLite.',
-      ],
-      aksiReview:
-        'Gunakan halaman ini setelah meninjau seluruh modul untuk menyepakati tiket revisi sebelum tim FS memulai migrasi backend produksi Express.',
+        'Pastikan filter 7 Hari / 30 Hari dan warna legend grafik sudah sesuai dengan data yang ditampilkan.',
     },
   },
 ];

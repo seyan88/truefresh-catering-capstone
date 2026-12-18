@@ -8,7 +8,6 @@ import {
   Compass,
   Layers,
   MousePointerClick,
-  Users,
   X,
 } from 'lucide-react';
 import { APP_GUIDE_STEPS, getGuideIndexForRoute } from '../lib/guideContent';
@@ -21,11 +20,9 @@ export function InteractiveGuideTour() {
   const navigate = useNavigate();
   const {
     isGuideOpen,
-    guideAudience,
     guideStepRoute,
     activeRole,
     setActiveRole,
-    setGuideAudience,
     closeGuide,
     startSpotlightTour,
   } = useUiStore();
@@ -52,7 +49,6 @@ export function InteractiveGuideTour() {
     } else if (
       step.route !== '/kitchen' &&
       step.route !== '/login' &&
-      step.route !== '/review-hub' &&
       activeRole === 'KITCHEN'
     ) {
       setActiveRole('OWNER');
@@ -80,7 +76,7 @@ export function InteractiveGuideTour() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-pandan-deep)] px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase text-[#f6e6b4]">
                   <BookOpen className="h-3 w-3" />
-                  Panduan &amp; Alur Aplikasi
+                  Panduan & Alur Aplikasi
                 </span>
                 <span
                   data-testid="guide-position-badge"
@@ -95,49 +91,14 @@ export function InteractiveGuideTour() {
               <p className="mt-0.5 text-xs text-[var(--ink-muted)]">{step.summary}</p>
             </div>
 
-            <div className="flex items-center gap-2">
-              <div
-                role="group"
-                aria-label="Pilih mode pembaca panduan"
-                className="inline-flex rounded-xl border border-[var(--divider-soft)] bg-[var(--surface-step-2)] p-1 text-[11px] font-bold"
-              >
-                <button
-                  type="button"
-                  data-testid="guide-audience-umkm"
-                  aria-pressed={guideAudience === 'UMKM'}
-                  onClick={() => setGuideAudience('UMKM')}
-                  className={`rounded-lg px-2.5 py-1 transition ${
-                    guideAudience === 'UMKM'
-                      ? 'bg-[var(--accent-pandan)] text-[var(--accent-pandan-ink)]'
-                      : 'text-[var(--ink-muted)]'
-                  }`}
-                >
-                  Untuk UMKM
-                </button>
-                <button
-                  type="button"
-                  data-testid="guide-audience-tim"
-                  aria-pressed={guideAudience === 'TIM'}
-                  onClick={() => setGuideAudience('TIM')}
-                  className={`rounded-lg px-2.5 py-1 transition ${
-                    guideAudience === 'TIM'
-                      ? 'bg-[#161c26] text-amber-300'
-                      : 'text-[var(--ink-muted)]'
-                  }`}
-                >
-                  Untuk Tim Capstone
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={closeGuide}
-                aria-label="Tutup panduan"
-                className="rounded-lg p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface-step-2)] hover:text-[var(--ink-primary)]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={closeGuide}
+              aria-label="Tutup panduan"
+              className="rounded-lg p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface-step-2)] hover:text-[var(--ink-primary)]"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
 
           {/* Stepper Horizontal Alur Halaman */}
@@ -176,96 +137,49 @@ export function InteractiveGuideTour() {
             className="flex-1 space-y-4 overflow-y-auto p-5 text-xs"
             data-lenis-prevent="true"
           >
-            {guideAudience === 'UMKM' ? (
-              <>
-                <section className="tone-band border border-[var(--divider-soft)] p-4">
-                  <div className="flex items-center gap-2 font-bold text-[var(--accent-pandan)]">
-                    <Compass className="h-4 w-4" />
-                    <span>Kegunaan Halaman Ini</span>
-                  </div>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-primary)]">
-                    {step.umkm.tujuan}
-                  </p>
-                </section>
+            <section className="tone-band border border-[var(--divider-soft)] p-4">
+              <div className="flex items-center gap-2 font-bold text-[var(--accent-pandan)]">
+                <Compass className="h-4 w-4" />
+                <span>Kegunaan Halaman Ini</span>
+              </div>
+              <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-primary)]">
+                {step.umkm.tujuan}
+              </p>
+            </section>
 
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <section className="rounded-2xl border border-[var(--divider-soft)] bg-[var(--surface-step-1)] p-4">
-                    <div className="flex items-center gap-2 font-bold text-[var(--ink-primary)]">
-                      <Layers className="h-4 w-4 text-[var(--accent-pandan)]" />
-                      <span>Fitur yang Tersedia di Layar Ini</span>
-                    </div>
-                    <ul className="mt-2.5 space-y-2 leading-relaxed text-[var(--ink-muted)]">
-                      {step.umkm.yangAdaDiHalaman.map((point) => (
-                        <li key={point} className="flex items-start gap-2">
-                          <span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-pandan)]" />
-                          <span>{point}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-
-                  <section className="rounded-2xl border border-[var(--divider-soft)] bg-[var(--surface-tint-emerald)] p-4">
-                    <div className="flex items-center gap-2 font-bold text-[var(--accent-pandan)]">
-                      <CheckCircle2 className="h-4 w-4" />
-                      <span>Cara Menggunakan Sehari-hari</span>
-                    </div>
-                    <ol className="mt-2.5 space-y-2 leading-relaxed text-[var(--ink-primary)]">
-                      {step.umkm.caraPakai.map((how, i) => (
-                        <li key={how} className="flex items-start gap-2">
-                          <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-[var(--accent-pandan-deep)] font-mono text-[10px] font-bold text-[#f6e6b4]">
-                            {i + 1}
-                          </span>
-                          <span>{how}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  </section>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <section className="rounded-2xl border border-[var(--divider-soft)] bg-[var(--surface-step-1)] p-4">
+                <div className="flex items-center gap-2 font-bold text-[var(--ink-primary)]">
+                  <Layers className="h-4 w-4 text-[var(--accent-pandan)]" />
+                  <span>Fitur yang Tersedia di Layar Ini</span>
                 </div>
-              </>
-            ) : (
-              <>
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/60 bg-[#161c26] px-4 py-2.5 text-[#f4f1ea]">
-                  <span className="inline-flex items-center gap-2 font-bold text-amber-300">
-                    <Users className="h-4 w-4" />
-                    <span>Catatan Teknis &amp; Kolaborasi Tim Capstone</span>
-                  </span>
-                  <span className="rounded bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold text-[#161c26]">
-                    {step.ownerDivisions}
-                  </span>
+                <ul className="mt-2.5 space-y-2 leading-relaxed text-[var(--ink-muted)]">
+                  {step.umkm.yangAdaDiHalaman.map((point) => (
+                    <li key={point} className="flex items-start gap-2">
+                      <span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-pandan)]" />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <section className="rounded-2xl border border-[var(--divider-soft)] bg-[var(--surface-tint-emerald)] p-4">
+                <div className="flex items-center gap-2 font-bold text-[var(--accent-pandan)]">
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>Cara Menggunakan Sehari-hari</span>
                 </div>
-
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <section className="rounded-2xl border border-[var(--divider-soft)] bg-[var(--surface-step-1)] p-4">
-                    <p className="font-bold text-[var(--ink-primary)]">Yang Sudah Dibuat di Prototipe</p>
-                    <ul className="mt-2.5 space-y-2 leading-relaxed text-[var(--ink-muted)]">
-                      {step.tim.sudahDibuat.map((item) => (
-                        <li key={item} className="flex items-start gap-2">
-                          <span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-pandan)]" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-
-                  <section className="rounded-2xl border border-[var(--divider-soft)] bg-[var(--surface-step-1)] p-4">
-                    <p className="font-bold text-[var(--ink-primary)]">Kontrak API, RBAC &amp; Integrasi</p>
-                    <ul className="mt-2.5 space-y-2 leading-relaxed text-[var(--ink-muted)]">
-                      {step.tim.kontrakDanAturan.map((item) => (
-                        <li key={item} className="flex items-start gap-2">
-                          <span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-spice)]" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                </div>
-
-                <section className="rounded-2xl border-l-4 border-amber-400 bg-[var(--surface-tint-spice)] p-4">
-                  <p className="font-bold text-[var(--ink-primary)]">Tugas Review Tim di Halaman Ini</p>
-                  <p className="mt-1 leading-relaxed text-[var(--ink-primary)]">{step.tim.aksiReview}</p>
-                </section>
-              </>
-            )}
+                <ol className="mt-2.5 space-y-2 leading-relaxed text-[var(--ink-primary)]">
+                  {step.umkm.caraPakai.map((how, i) => (
+                    <li key={how} className="flex items-start gap-2">
+                      <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-[var(--accent-pandan-deep)] font-mono text-[10px] font-bold text-[#f6e6b4]">
+                        {i + 1}
+                      </span>
+                      <span>{how}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            </div>
           </div>
 
           {/* Footer Navigasi Panduan */}

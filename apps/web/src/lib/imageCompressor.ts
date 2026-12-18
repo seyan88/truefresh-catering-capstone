@@ -31,11 +31,12 @@ export async function compressImageToWebP(
   const originalBytes = input.size;
   const bitmap = await createImageBitmap(input);
 
-  const maxWidth = profile === 'review' ? 1280 : 1600;
+  const maxDimension = profile === 'review' ? 1280 : 1600;
   const targetMaxBytes = profile === 'review' ? 150 * 1024 : 400 * 1024;
   const qualities = profile === 'review' ? [0.78, 0.66, 0.54, 0.42] : [0.85, 0.74, 0.62];
 
-  const initialScale = bitmap.width > maxWidth ? maxWidth / bitmap.width : 1;
+  const maxSide = Math.max(bitmap.width, bitmap.height);
+  const initialScale = maxSide > maxDimension ? maxDimension / maxSide : 1;
   let width = Math.max(1, Math.round(bitmap.width * initialScale));
   let height = Math.max(1, Math.round(bitmap.height * initialScale));
 
@@ -75,7 +76,10 @@ export async function compressImageToWebP(
     type: 'image/webp',
   });
   const previewUrl = URL.createObjectURL(file);
-  const savedPct = originalBytes > 0 ? Math.max(0, Math.round(((originalBytes - file.size) / originalBytes) * 100)) : 0;
+  const savedPct =
+    originalBytes > 0
+      ? Math.max(0, Math.round(((originalBytes - file.size) / originalBytes) * 100))
+      : 0;
 
   return {
     file,

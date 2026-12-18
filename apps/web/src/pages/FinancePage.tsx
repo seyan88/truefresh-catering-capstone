@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, ScanLine, Trash2, Upload, X } from 'lucide-react';
+import { AlertTriangle, Loader2, Plus, ScanLine, Trash2, Upload, X } from 'lucide-react';
 import type { ReceiptType } from '@truefresh/shared';
 import { apiFetch, formatIdr, todayIsoWitaClient } from '../lib/apiClient';
 import { compressImageToWebP, formatBytesCompact } from '../lib/imageCompressor';
@@ -64,34 +64,22 @@ export function FinancePage() {
   ]);
 
   const ocrMut = useMutation({
-    mutationFn: async (file?: File) => {
-      if (file) {
-        // Profil B (OCR Receipt): <= 400 KB @ max 1600px agar tulisan tangan tetap tajam
-        const compressed = await compressImageToWebP(file, 'receipt', 'ocr-nota');
-        setCompressNote(
-          `${formatBytesCompact(compressed.originalBytes)} -> ${formatBytesCompact(compressed.compressedBytes)} (${compressed.width}px WebP)`,
-        );
-        const fd = new FormData();
-        fd.append('receiptTypeHint', receiptType);
-        fd.append('receiptImage', compressed.file);
-        return apiFetch<{
-          receiptType: ReceiptType;
-          merchantName: string;
-          receiptDate: string;
-          receiptImagePath: string;
-          items: EditableOcrRow[];
-        }>('/api/v1/finance/ocr-simulate', { method: 'POST', body: fd });
-      }
+    mutationFn: async (file: File) => {
+      // Profil B (OCR Receipt): <= 400 KB @ sisi terpanjang max 1600px
+      const compressed = await compressImageToWebP(file, 'receipt', 'ocr-nota');
+      setCompressNote(
+        `${formatBytesCompact(compressed.originalBytes)} -> ${formatBytesCompact(compressed.compressedBytes)} (${compressed.width}×${compressed.height}px WebP)`,
+      );
+      const fd = new FormData();
+      fd.append('receiptTypeHint', receiptType);
+      fd.append('receiptImage', compressed.file);
       return apiFetch<{
         receiptType: ReceiptType;
         merchantName: string;
         receiptDate: string;
         receiptImagePath: string;
         items: EditableOcrRow[];
-      }>('/api/v1/finance/ocr-simulate', {
-        method: 'POST',
-        body: JSON.stringify({ receiptTypeHint: receiptType }),
-      });
+      }>('/api/v1/finance/ocr-simulate', { method: 'POST', body: fd });
     },
     onSuccess: (res) => {
       setReceiptType(res.receiptType);
@@ -99,9 +87,11 @@ export function FinancePage() {
       setReceiptDate(res.receiptDate);
       setReceiptImagePath(res.receiptImagePath);
       setItems(res.items);
-      showToast(`Simulasi OCR (${res.receiptType}) berhasil mengekstrak ${res.items.length} item.`);
+      showToast(`Scan OCR (${res.receiptType}) berhasil mengekstrak ${res.items.length} item.`);
     },
-    onError: (err: Error) => showToast(err.message),
+    onError: (err: Error) => {
+      showToast(err.message || 'Scan OCR otomatis gagal. Silakan isi nota secara manual.');
+    },
   });
 
   const saveExpenseMut = useMutation({
@@ -118,6 +108,7 @@ export function FinancePage() {
       }),
     onSuccess: () => {
       setOcrOpen(false);
+      ocrMut.reset();
       queryClient.invalidateQueries({ queryKey: ['finance'] });
       queryClient.invalidateQueries({ queryKey: ['analytics'] });
       showToast('Pengeluaran belanja & master bahan autocomplete berhasil disimpan!');
@@ -137,9 +128,9 @@ export function FinancePage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-bold tracking-widest uppercase text-[var(--accent-pandan)]">
-            Buku Kas, Bahan Reusable &amp; OCR Nota
+            Buku Kas, Bahan Reusable & OCR Nota
           </p>
-          <h1 className="page-headline mt-1 text-3xl">Keuangan &amp; Scan Struk Pasar</h1>
+          <h1 className="page-headline mt-1 text-3xl">Keuangan & Scan Struk Pasar</h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -220,10 +211,10 @@ export function FinancePage() {
         <div className="flex items-center justify-between border-b border-[var(--divider-soft)] px-5 py-4">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--accent-pandan)]">
-              Profil WebP OCR &le; 400 KB @ 1600px
+              Profil WebP OCR ≤ 400 KB @ sisi terpanjang 1600px
             </p>
             <h2 id="ocr-modal-title" className="font-serif text-xl font-bold">
-              Scan Nota Belanja &amp; Koreksi Cepat
+              Scan Nota Belanja & Koreksi Cepat
             </h2>
           </div>
           <button type="button" onClick={() => setOcrOpen(false)} aria-label="Tutup modal OCR" className="p-1.5">
@@ -256,33 +247,74 @@ export function FinancePage() {
               </div>
 
               <div className="flex items-center gap-2">
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--accent-pandan-deep)] px-3 py-2 font-bold text-[#f6e6b4]">
-                  <Upload className="h-3.5 w-3.5" />
-                  <span>Unggah Foto Nota</span>
+                <label
+                  className={`inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-pandan-deep)] px-3 py-2 font-bold text-[#f6e6b4] transition ${
+                    ocrMut.isPending ? 'cursor-wait opacity-75' : 'cursor-pointer hover:opacity-95'
+                  }`}
+                >
+                  {ocrMut.isPending ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>Memproses OCR...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>Unggah Foto Nota</span>
+                    </>
+                  )}
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={ocrMut.isPending}
                     className="hidden"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
+                      e.target.value = '';
                       if (f) ocrMut.mutate(f);
                     }}
                   />
                 </label>
-                <button
-                  type="button"
-                  data-testid="btn-ocr-simulate"
-                  onClick={() => ocrMut.mutate(undefined)}
-                  className="rounded-xl bg-[var(--surface-step-2)] px-3 py-2 font-semibold"
-                >
-                  Uji Simulasi
-                </button>
               </div>
             </div>
+
             {compressNote && (
               <p className="font-semibold text-emerald-700 dark:text-emerald-300">
                 Kompresi OCR aktif: {compressNote}
               </p>
+            )}
+
+            {ocrMut.isPending && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex items-center gap-2 rounded-xl border border-[var(--accent-pandan)]/30 bg-[var(--surface-tint-emerald)] px-3 py-2 text-[11px] font-semibold text-[var(--accent-pandan)]"
+              >
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                <span>Sedang membaca foto nota dengan AI OCR, mohon tunggu sebentar...</span>
+              </div>
+            )}
+
+            {ocrMut.isError && (
+              <div
+                role="alert"
+                data-testid="ocr-error-banner"
+                className="flex items-start gap-2.5 rounded-xl border border-amber-500/50 bg-[var(--surface-tint-spice)] p-3 text-[11px] text-[var(--ink-primary)]"
+              >
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-spice)]" />
+                <div className="space-y-1">
+                  <p className="font-bold text-[var(--accent-spice)]">
+                    Layanan scan OCR otomatis sedang tidak dapat digunakan
+                  </p>
+                  <p className="text-[var(--ink-muted)]">
+                    Detail: {ocrMut.error?.message || 'Gagal menghubungi layanan OCR / AI.'}
+                  </p>
+                  <p className="font-semibold">
+                    Silakan langsung isi nota secara manual pada form belanja di bawah ini (Nama Toko,
+                    Tanggal Belanja, dan baris item + Tambah Baris → Simpan Pengeluaran).
+                  </p>
+                </div>
+              </div>
             )}
           </div>
 
@@ -316,7 +348,7 @@ export function FinancePage() {
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="font-bold uppercase tracking-wider text-[var(--ink-muted)]">
-                Baris Item Hasil OCR (Editable)
+                Baris Item Belanja (Editable)
               </span>
               <button
                 type="button"
