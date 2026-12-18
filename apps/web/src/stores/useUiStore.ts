@@ -169,6 +169,7 @@ export const useUiStore = create<UiState>((set, get) => ({
       accessToken: null,
       refreshToken: null,
       authUser: null,
+      activeRole: 'OWNER',
     });
   },
 

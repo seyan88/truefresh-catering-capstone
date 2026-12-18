@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import Lenis from 'lenis';
 import {
   BarChart3,
@@ -41,6 +42,7 @@ const NAV_ITEMS: NavItem[] = [
 export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const {
     activeRole,
     setActiveRole,
@@ -125,6 +127,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       }
     }
     clearAuthSession();
+    queryClient.clear();
     showToast('Sesi login berhasil diakhiri');
     navigateSmooth('/login');
   };

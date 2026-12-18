@@ -1,6 +1,8 @@
 import { useUiStore } from '../stores/useUiStore';
 
-function redirectToLoginOnUnauthorized() {
+let refreshInFlightPromise: Promise<string | null> | null = null;
+
+export function redirectToLoginOnUnauthorized() {
   const { clearAuthSession } = useUiStore.getState();
   clearAuthSession();
   if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
@@ -8,32 +10,42 @@ function redirectToLoginOnUnauthorized() {
   }
 }
 
-async function tryRefreshAccessToken(): Promise<string | null> {
+export async function tryRefreshAccessToken(): Promise<string | null> {
+  if (refreshInFlightPromise) {
+    return refreshInFlightPromise;
+  }
+
   const { refreshToken, updateAccessToken } = useUiStore.getState();
   if (!refreshToken) return null;
 
-  try {
-    const res = await fetch('/api/v1/authentications', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
-      credentials: 'include',
-    });
+  refreshInFlightPromise = (async () => {
+    try {
+      const res = await fetch('/api/v1/authentications', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+        credentials: 'include',
+      });
 
-    const json = (await res.json().catch(() => ({}))) as {
-      success?: boolean;
-      data?: { accessToken?: string };
-    };
+      const json = (await res.json().catch(() => ({}))) as {
+        success?: boolean;
+        data?: { accessToken?: string };
+      };
 
-    if (!res.ok || json.success === false || !json.data?.accessToken) {
+      if (!res.ok || json.success === false || !json.data?.accessToken) {
+        return null;
+      }
+
+      updateAccessToken(json.data.accessToken);
+      return json.data.accessToken;
+    } catch {
       return null;
+    } finally {
+      refreshInFlightPromise = null;
     }
+  })();
 
-    updateAccessToken(json.data.accessToken);
-    return json.data.accessToken;
-  } catch {
-    return null;
-  }
+  return refreshInFlightPromise;
 }
 
 export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {

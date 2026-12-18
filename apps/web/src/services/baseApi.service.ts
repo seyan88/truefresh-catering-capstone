@@ -1,44 +1,12 @@
+import {
+  redirectToLoginOnUnauthorized,
+  tryRefreshAccessToken,
+} from '../lib/apiClient';
 import { useUiStore } from '../stores/useUiStore';
-
-function redirectToLoginOnUnauthorized() {
-  const { clearAuthSession } = useUiStore.getState();
-  clearAuthSession();
-  if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
-    window.location.href = '/login';
-  }
-}
-
-async function tryRefreshJwtToken(): Promise<string | null> {
-  const { refreshToken, updateAccessToken } = useUiStore.getState();
-  if (!refreshToken) return null;
-
-  try {
-    const res = await fetch('/api/v1/authentications', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
-      credentials: 'include',
-    });
-
-    const json = (await res.json().catch(() => ({}))) as {
-      success?: boolean;
-      data?: { accessToken?: string };
-    };
-
-    if (!res.ok || json.success === false || !json.data?.accessToken) {
-      return null;
-    }
-
-    updateAccessToken(json.data.accessToken);
-    return json.data.accessToken;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Kelas dasar OOP untuk komunikasi HTTP Frontend -> Backend Express v5.
- * Menyediakan injeksi peran RBAC, JWT Bearer token + auto-refresh,
+ * Menyediakan injeksi peran RBAC, JWT Bearer token + auto-refresh (shared in-flight),
  * penanganan 401 -> /login, dukungan Idempotency-Key, dan deduplikasi request in-flight.
  */
 export abstract class BaseApiService {
@@ -84,7 +52,7 @@ export abstract class BaseApiService {
 
       if (res.status === 401 && !isAuthEndpoint && !isReviewPinEndpoint) {
         if (state.refreshToken) {
-          const nextToken = await tryRefreshJwtToken();
+          const nextToken = await tryRefreshAccessToken();
           if (nextToken) {
             res = await fetch(url, {
               ...init,

@@ -134,7 +134,7 @@ export function OverviewPage() {
                   <div className="flex items-center gap-2">
                     <span className="font-semibold">{ord.customerName}</span>
                     {ord.isSandbox && (
-                      <span className="rounded-md bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800 dark:text-amber-200">
+                      <span className="rounded-md bg-[var(--surface-tint-spice)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--accent-spice)]">
                         WA Dummy
                       </span>
                     )}
