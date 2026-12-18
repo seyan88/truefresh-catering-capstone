@@ -102,6 +102,8 @@ export function StaffPage() {
     deleteStaffMutation.mutate(staff.id);
   };
 
+  const isRowActionPending = toggleStatusMutation.isPending || deleteStaffMutation.isPending;
+
   if (!isOwner) {
     return (
       <div className="tone-panel border border-rose-500/30 p-8 text-center">
@@ -272,13 +274,14 @@ export function StaffPage() {
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
+                          disabled={isRowActionPending}
                           onClick={() =>
                             toggleStatusMutation.mutate({
                               id: staff.id,
                               isActive: !staff.isActive,
                             })
                           }
-                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--divider-soft)] bg-[var(--surface-step-2)] px-2.5 py-1.5 font-semibold transition hover:bg-[var(--surface-tint-emerald)]"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--divider-soft)] bg-[var(--surface-step-2)] px-2.5 py-1.5 font-semibold transition hover:bg-[var(--surface-tint-emerald)] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {staff.isActive ? (
                             <>
@@ -295,9 +298,10 @@ export function StaffPage() {
 
                         <button
                           type="button"
+                          disabled={isRowActionPending}
                           aria-label={`Hapus ${staff.username}`}
                           onClick={() => handleDeleteStaff(staff)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 font-semibold text-rose-500 transition hover:bg-rose-500/20"
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 font-semibold text-rose-500 transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           <span>Hapus</span>

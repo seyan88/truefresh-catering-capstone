@@ -141,7 +141,7 @@ export function AnalyticsPage() {
   const [pieCategory, setPieCategory] = useState<'income' | 'expense'>('income');
 
   const { data, isLoading } = useQuery({
-    queryKey: ['analytics', 'overview', from, to],
+    queryKey: ['analytics', 'overview', from, to, piePeriod],
     queryFn: () =>
       apiFetch<AnalyticsOverview>(
         `/api/v1/analytics/overview?from=${from}&to=${to}&periodDays=${piePeriod}`
@@ -622,16 +622,22 @@ export function AnalyticsPage() {
                       title={tooltipText}
                       className="flex h-44 w-9 flex-col-reverse overflow-hidden rounded-lg border border-[var(--divider-soft)] bg-[var(--surface-step-1)]"
                     >
-                      {week.packages.map((pkg, idx) => (
-                        <div
-                          key={pkg.packageName}
-                          style={{
-                            height: `${pkg.sharePct}%`,
-                            backgroundColor: getPackageColor(pkg.packageName, idx),
-                          }}
-                          className="w-full transition-all"
-                        />
-                      ))}
+                      {week.packages.map((pkg) => {
+                        const colorIdx = uniquePackageNames.indexOf(pkg.packageName);
+                        return (
+                          <div
+                            key={pkg.packageName}
+                            style={{
+                              height: `${pkg.sharePct}%`,
+                              backgroundColor: getPackageColor(
+                                pkg.packageName,
+                                colorIdx >= 0 ? colorIdx : 0
+                              ),
+                            }}
+                            className="w-full transition-all"
+                          />
+                        );
+                      })}
                     </div>
                     <span className="text-center text-[10px] font-bold text-[var(--ink-muted)]">
                       {week.weekLabel}

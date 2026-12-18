@@ -281,11 +281,10 @@ export function LoginPage() {
                   id="kitchen-shift"
                   type="text"
                   placeholder=" "
-                  required
                   value={kitchenShift}
                   onChange={(e) => setKitchenShift(e.target.value)}
                 />
-                <label htmlFor="kitchen-shift">Shift Operasional</label>
+                <label htmlFor="kitchen-shift">Shift Operasional (Opsional)</label>
               </div>
 
               <div className="craft-input-box anim">
