@@ -14,6 +14,8 @@ services:
       NODE_ENV: "production"
       DATABASE_PATH: "/app/data/capstone_proto.db"
       UPLOAD_DIR: "/app/uploads"
+      AI_OCR_SERVICE_URL: "${AI_OCR_SERVICE_URL-http://ai-ocr:8000}"
+      OCR_TIMEOUT_MS: "${OCR_TIMEOUT_MS:-120000}"
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -24,6 +26,36 @@ services:
       - truefresh_sqlite_data:/app/data
       - truefresh_uploads:/app/uploads
 
+  ai-ocr:
+    build:
+      context: ./services/ai-ocr
+      dockerfile: Dockerfile
+    container_name: truefresh-ai-ocr
+    restart: unless-stopped
+    expose:
+      - "8000"
+    environment:
+      PORT: "8000"
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      FLAGS_use_mkldnn: "0"
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1536m
+    cpus: "2.0"
+    pids_limit: 128
+    volumes:
+      - truefresh_ocr_paddlex_cache:/root/.paddlex
+      - truefresh_ocr_cache:/root/.paddleocr
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).read()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+
 volumes:
   truefresh_sqlite_data:
   truefresh_uploads:
+  truefresh_ocr_paddlex_cache:
+  truefresh_ocr_cache:
