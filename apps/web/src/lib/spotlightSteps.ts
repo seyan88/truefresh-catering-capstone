@@ -50,7 +50,7 @@ const SPOTLIGHT_MAP: Record<string, SpotlightStep[]> = {
       selector: '[data-testid="btn-pull-wa-dummy"]',
       title: 'Tarik Data Chat WA Hari Ini',
       purpose:
-        'Klik tombol ini untuk menarik daftar chat pesanan pada tanggal terpilih. Data tarikan ini sementara dan akan kembali kosong jika pindah ke Analitik atau Review.',
+        'Klik tombol ini untuk menarik daftar chat pesanan pada tanggal terpilih. Data tarikan ini sementara dan akan kembali kosong jika pindah ke Analitik.',
       requireClick: true,
     },
     {
@@ -170,11 +170,11 @@ const SPOTLIGHT_MAP: Record<string, SpotlightStep[]> = {
       requireClick: true,
     },
     {
-      id: 'finance-ocr-sim',
-      selector: '[data-testid="btn-ocr-simulate"]',
-      title: 'Uji Simulasi Pembacaan OCR',
+      id: 'finance-ocr-upload',
+      selector: '[data-testid="btn-ocr-upload"]',
+      title: 'Unggah Foto Nota Belanja',
       purpose:
-        'Klik tombol ini (atau Unggah Foto Nota di sebelahnya) untuk melihat sistem mengekstrak daftar bahan, satuan, harga, serta skor keyakinan OCR.',
+        'Klik tombol ini untuk mengunggah foto nota toko atau nota tulisan tangan pasar tradisional. Sistem akan mengompres gambar secara otomatis dan mengekstrak daftar bahan beserta harganya.',
       requireClick: true,
       insideDialog: true,
     },
@@ -209,22 +209,6 @@ const SPOTLIGHT_MAP: Record<string, SpotlightStep[]> = {
       title: 'Filter Periode & Kontrak JSON DS',
       purpose:
         'Atur rentang tanggal analisis atau klik Lihat JSON Contract untuk memeriksa skema integrasi model forecasting tim DS.',
-    },
-  ],
-  '/review-hub': [
-    {
-      id: 'review-banner',
-      selector: '[data-testid="review-hub-banner"]',
-      title: 'Ruang Kerja Evaluasi Internal Tim',
-      purpose:
-        'Halaman ini khusus untuk tim Capstone mencatat revisi UI/UX dan membandingkan tangkapan layar Before dan After secara permanen.',
-    },
-    {
-      id: 'review-pin',
-      selector: '[data-testid="btn-review-hub-pin"]',
-      title: 'Buka Laci Kirim Revisi',
-      purpose:
-        'Gunakan PIN Tim 202606 untuk membuka laci komentar, mengambil tangkapan layar otomatis, dan mengirim tiket revisi baru.',
     },
   ],
 };

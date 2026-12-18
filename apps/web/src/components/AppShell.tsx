@@ -220,7 +220,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               data-testid="btn-open-guide"
-              onClick={() => openGuide({ audience: 'UMKM', route: location.pathname })}
+              onClick={() => openGuide({ route: location.pathname })}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--surface-tint-emerald)] px-3 py-2 text-xs font-bold text-[var(--accent-pandan)] hover:opacity-90"
             >
               <BookOpen className="h-3.5 w-3.5" />

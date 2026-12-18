@@ -38,6 +38,14 @@ interface EditableOcrRow {
   confidence: number;
 }
 
+const EMPTY_ROW: EditableOcrRow = {
+  ingredientName: '',
+  qty: 1,
+  unit: 'kg',
+  unitPriceIdr: 0,
+  confidence: 1,
+};
+
 export function FinancePage() {
   const queryClient = useQueryClient();
   const { showToast } = useUiStore();
@@ -51,7 +59,6 @@ export function FinancePage() {
   // OCR Modal <dialog closedby="any">
   const [ocrOpen, setOcrOpen] = useState(false);
   const ocrDialogRef = useRef<HTMLDialogElement | null>(null);
-  useDialogLightDismiss(ocrDialogRef, ocrOpen, () => setOcrOpen(false));
 
   const [receiptType, setReceiptType] = useState<ReceiptType>('handwriting');
   const [merchantName, setMerchantName] = useState('Pasar Badung - Lapak Ibu Komang');
@@ -65,6 +72,9 @@ export function FinancePage() {
 
   const ocrMut = useMutation({
     mutationFn: async (file: File) => {
+      // Reset state foto sebelumnya agar tidak menempel jika scan ke-2 gagal
+      setReceiptImagePath('');
+      setCompressNote('');
       // Profil B (OCR Receipt): <= 400 KB @ sisi terpanjang max 1600px
       const compressed = await compressImageToWebP(file, 'receipt', 'ocr-nota');
       setCompressNote(
@@ -86,10 +96,12 @@ export function FinancePage() {
       setMerchantName(res.merchantName);
       setReceiptDate(res.receiptDate);
       setReceiptImagePath(res.receiptImagePath);
-      setItems(res.items);
+      setItems(res.items.length > 0 ? res.items : [{ ...EMPTY_ROW }]);
       showToast(`Scan OCR (${res.receiptType}) berhasil mengekstrak ${res.items.length} item.`);
     },
     onError: (err: Error) => {
+      setReceiptImagePath('');
+      setCompressNote('');
       showToast(err.message || 'Scan OCR otomatis gagal. Silakan isi nota secara manual.');
     },
   });
@@ -107,14 +119,23 @@ export function FinancePage() {
         }),
       }),
     onSuccess: () => {
-      setOcrOpen(false);
-      ocrMut.reset();
+      closeOcrModal();
       queryClient.invalidateQueries({ queryKey: ['finance'] });
       queryClient.invalidateQueries({ queryKey: ['analytics'] });
       showToast('Pengeluaran belanja & master bahan autocomplete berhasil disimpan!');
     },
     onError: (err: Error) => showToast(err.message),
   });
+
+  const closeOcrModal = () => {
+    setOcrOpen(false);
+    ocrMut.reset();
+    saveExpenseMut.reset();
+    setCompressNote('');
+    setReceiptImagePath('');
+  };
+
+  useDialogLightDismiss(ocrDialogRef, ocrOpen, closeOcrModal);
 
   const sandboxIncome = isPulled
     ? pulledOrders.filter((o) => o.status === 'CONFIRMED').reduce((s, o) => s + o.totalIdr, 0)
@@ -217,7 +238,7 @@ export function FinancePage() {
               Scan Nota Belanja & Koreksi Cepat
             </h2>
           </div>
-          <button type="button" onClick={() => setOcrOpen(false)} aria-label="Tutup modal OCR" className="p-1.5">
+          <button type="button" onClick={closeOcrModal} aria-label="Tutup modal OCR" className="p-1.5">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -248,6 +269,7 @@ export function FinancePage() {
 
               <div className="flex items-center gap-2">
                 <label
+                  data-testid="btn-ocr-upload"
                   className={`inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-pandan-deep)] px-3 py-2 font-bold text-[#f6e6b4] transition ${
                     ocrMut.isPending ? 'cursor-wait opacity-75' : 'cursor-pointer hover:opacity-95'
                   }`}
@@ -279,7 +301,7 @@ export function FinancePage() {
             </div>
 
             {compressNote && (
-              <p className="font-semibold text-emerald-700 dark:text-emerald-300">
+              <p className="font-semibold text-[var(--accent-pandan)]">
                 Kompresi OCR aktif: {compressNote}
               </p>
             )}
@@ -352,9 +374,7 @@ export function FinancePage() {
               </span>
               <button
                 type="button"
-                onClick={() =>
-                  setItems([...items, { ingredientName: '', qty: 1, unit: 'kg', unitPriceIdr: 0, confidence: 1 }])
-                }
+                onClick={() => setItems([...items, { ...EMPTY_ROW }])}
                 className="inline-flex items-center gap-1 rounded-lg bg-[var(--surface-tint-emerald)] px-2.5 py-1 font-bold text-[var(--accent-pandan)]"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -433,6 +453,20 @@ export function FinancePage() {
               </div>
             ))}
           </div>
+
+          {saveExpenseMut.isError && (
+            <div
+              role="alert"
+              data-testid="save-expense-error-banner"
+              className="flex items-start gap-2 rounded-xl border border-rose-500/50 bg-rose-500/10 p-3 text-[11px] font-semibold text-[var(--accent-danger)]"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                Gagal menyimpan pengeluaran:{' '}
+                {saveExpenseMut.error?.message || 'Periksa kembali isian form belanja.'}
+              </span>
+            </div>
+          )}
 
           <div className="flex items-center justify-between border-t border-[var(--divider-soft)] pt-3">
             <span className="text-sm font-bold">

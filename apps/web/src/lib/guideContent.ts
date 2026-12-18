@@ -9,11 +9,6 @@ export interface GuideStepItem {
     yangAdaDiHalaman: string[];
     caraPakai: string[];
   };
-  tim: {
-    sudahDibuat: string[];
-    kontrakDanAturan: string[];
-    aksiReview: string;
-  };
 }
 
 export const APP_GUIDE_STEPS: GuideStepItem[] = [
@@ -36,16 +31,6 @@ export const APP_GUIDE_STEPS: GuideStepItem[] = [
         'Klik "Beralih ke Mode Dapur" lalu masuk untuk menguji bahwa staf dapur hanya melihat porsi masak tanpa data harga atau kas.',
       ],
     },
-    tim: {
-      sudahDibuat: [
-        'UI dual-panel diagonal bergaya Emerald dan Gold dengan proteksi aksesibilitas inert untuk layar yang tersembunyi.',
-        'Autentikasi JWT melalui POST /api/v1/authentications untuk mengatur peran aktif OWNER atau KITCHEN.',
-      ],
-      kontrakDanAturan: [
-        'Role KITCHEN diblokir keras oleh middleware RBAC pada endpoint /api/v1/finance/* dan proyeksi DTO /api/v1/kitchen/prep.',
-      ],
-      aksiReview: 'Pastikan alur login Owner maupun Dapur berjalan mulus dan mudah dipahami.',
-    },
   },
   {
     route: '/',
@@ -65,17 +50,6 @@ export const APP_GUIDE_STEPS: GuideStepItem[] = [
         'Cek apakah masih ada pesanan berstatus Belum Disetujui sebelum dapur mulai memasak.',
         'Klik "Buka Antrean Pesanan" untuk memeriksa chat WhatsApp masuk, atau klik kartu Mode Dapur di atas untuk simulasi tampilan koki.',
       ],
-    },
-    tim: {
-      sudahDibuat: [
-        'Agregasi real-time menggabungkan pesanan permanen SQLite dengan sandbox tarikan chat WA sementara di frontend.',
-      ],
-      kontrakDanAturan: [
-        'Mengambil GET /api/v1/orders dan GET /api/v1/finance/summary.',
-        'Semua angka pada sandbox WA otomatis ikut terhitung pada KPI box aktif saat tombol Setujui Pesanan ditekan.',
-      ],
-      aksiReview:
-        'Cek apakah kartu ringkasan dan kontras tipografi sudah cukup nyaman dibaca Owner saat malam hari (Mode Malam Lembut tersedia di pojok kanan atas).',
     },
   },
   {
@@ -99,19 +73,6 @@ export const APP_GUIDE_STEPS: GuideStepItem[] = [
         'Data tarikan chat bersifat sementara untuk simulasi: jika kamu berpindah ke halaman lain, daftar tarikan otomatis dikosongkan kembali.',
       ],
     },
-    tim: {
-      sudahDibuat: [
-        'Parser 2-pola backend (POST /api/v1/orders/parse-wa) serta parser client-side multiline yang mengabaikan baris petunjuk dalam kurung seperti (Alamat Tolong Tulis...).',
-        'Parser Excel pesanan.xlsx native Node.js (POST /api/v1/orders/import-excel-preview) membaca seluruh baris langganan serta komentar sel xl/comments1.xml.',
-        'State sementara terisolasi di useWaPullSandboxStore dan di-reset otomatis oleh RouteAutoRestoreGuard di halaman non-pesanan.',
-      ],
-      kontrakDanAturan: [
-        'Klik "Lihat JSON Contract" di kanan atas halaman ini untuk menyalin format DTO Order WA, Paket, dan ScheduleDay.',
-        'Tim AE dapat menyambungkan ekstraktor LLM/NLP ke kontrak POST /api/v1/orders/parse-wa tanpa mengubah UI.',
-      ],
-      aksiReview:
-        'Uji menempelkan chat 1 paket maupun multi-paket ke "Input Copy/Paste Chat" untuk memastikan seluruh format pelanggan di Bali tertangkap.',
-    },
   },
   {
     route: '/thermal-studio',
@@ -134,18 +95,6 @@ export const APP_GUIDE_STEPS: GuideStepItem[] = [
         'Di jendela PDF yang terbuka, klik "Print Resi Thermal" ke printer thermal, atau klik "Unduh PDF" untuk dikirim lewat HP ke aplikasi seperti RawBT / Blueprint.',
       ],
     },
-    tim: {
-      sudahDibuat: [
-        'Generator PDF 1.4 vector client-side murni (thermalPdf.ts) dengan MediaBox eksak dalam satuan points dan 1 stiker per halaman PDF.',
-        'Kalibrasi offset (X, Y) dan dimensi kertas tersimpan permanen di SQLite lewat PUT /api/v1/thermal/calibration.',
-      ],
-      kontrakDanAturan: [
-        'Stiker otomatis melewati jadwal pelanggan yang berstatus OFF pada tanggal bersangkutan.',
-        'Jika satu pelanggan memesan 2 paket berbeda, sistem memecah menjadi Stiker 1/2 dan Stiker 2/2 dalam 1 berkas PDF khusus pesanan tersebut.',
-      ],
-      aksiReview:
-        'Unduh salah satu PDF resi dan periksa keterbacaan nama, alamat, dan catatan alergi agar kurir di lapangan tidak salah antar.',
-    },
   },
   {
     route: '/kitchen',
@@ -165,18 +114,6 @@ export const APP_GUIDE_STEPS: GuideStepItem[] = [
         'Klik "Mode Dapur" di bagian atas kapan saja untuk melihat layar persis seperti tablet di ruang masak.',
         'Saat Owner menekan "Setujui Pesanan" di Antrean Pesanan, porsi masakan langsung bertambah di layar ini.',
       ],
-    },
-    tim: {
-      sudahDibuat: [
-        'Endpoint GET /api/v1/kitchen/prep menerapkan pemetaan DTO bersih di server tanpa kolom harga, ongkir, ataupun margin.',
-        'Diperkuat oleh unit test Vitest yang memverifikasi nol kemunculan data finansial pada layar dapur.',
-      ],
-      kontrakDanAturan: [
-        'Peran KITCHEN di AppShell otomatis menyembunyikan tab Keuangan, Antrean Harga, Analitik, dan Overview.',
-        'Seluruh teks rupiah pada DOM dicek bernilai nol oleh pengujian otomatis.',
-      ],
-      aksiReview:
-        'Pastikan tim dapur nyaman dengan ukuran huruf ringkasan paket dan penekanan warna pada catatan pantangan.',
     },
   },
   {
@@ -198,18 +135,6 @@ export const APP_GUIDE_STEPS: GuideStepItem[] = [
         'Periksa item hasil bacaan OCR, koreksi angka bila tingkat keyakinan rendah, lalu simpan ke buku kas.',
       ],
     },
-    tim: {
-      sudahDibuat: [
-        'Kompresi 2 profil WebP (Profil OCR Nota sisi terpanjang maks 1600px <= 400 KB) di browser + re-encode Sharp di backend dengan penghapusan metadata EXIF dan blokir berkas SVG.',
-        'Integrasi layanan OCR dan ekstraksi item ke dalam endpoint POST /api/v1/finance/ocr-simulate.',
-      ],
-      kontrakDanAturan: [
-        'Klik "Lihat JSON Contract" di halaman ini untuk menyamakan format input/output layanan OCR.',
-        'Akses endpoint keuangan ditolak dengan status 403 ERR_RBAC_001 bila diakses oleh sesi KITCHEN.',
-      ],
-      aksiReview:
-        'Uji unggah foto nota pasar asli dan pastikan notifikasi error inline muncul rapi bila layanan OCR sedang gangguan.',
-    },
   },
   {
     route: '/analytics',
@@ -229,16 +154,6 @@ export const APP_GUIDE_STEPS: GuideStepItem[] = [
         'Gunakan halaman ini di akhir pekan atau akhir bulan untuk melihat paket terlaris dan merencanakan belanja stok bahan.',
         'Catatan: membuka Analitik DS otomatis mengembalikan data tarikan chat WA sementara ke kondisi kosong.',
       ],
-    },
-    tim: {
-      sudahDibuat: [
-        'Endpoint GET /api/v1/analytics/overview dengan cache in-memory TTL anti-stampede serta dialog JSON Contract.',
-      ],
-      kontrakDanAturan: [
-        'Rute /analytics termasuk non-pesanan dalam RouteAutoRestoreGuard sehingga sandbox WA reset otomatis saat halaman ini dibuka.',
-      ],
-      aksiReview:
-        'Pastikan filter 7 Hari / 30 Hari dan warna legend grafik sudah sesuai dengan data yang ditampilkan.',
     },
   },
 ];

@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import type { TeamReviewer, UserRole } from '@truefresh/shared';
 
 export type ColorSchemePref = 'light dark' | 'light' | 'dark';
-export type GuideAudience = 'UMKM' | 'TIM';
 
 export interface AuthUser {
   id: string;
@@ -56,7 +55,6 @@ interface UiState {
   authUser: AuthUser | null;
   isReviewDrawerOpen: boolean;
   isGuideOpen: boolean;
-  guideAudience: GuideAudience;
   guideStepRoute: string | null;
   hasSeenGuide: boolean;
   isSpotlightOpen: boolean;
@@ -72,9 +70,8 @@ interface UiState {
   updateAccessToken: (accessToken: string) => void;
   clearAuthSession: () => void;
   setReviewDrawerOpen: (open: boolean) => void;
-  openGuide: (opts?: { audience?: GuideAudience; route?: string }) => void;
+  openGuide: (opts?: { route?: string }) => void;
   closeGuide: () => void;
-  setGuideAudience: (audience: GuideAudience) => void;
   markGuideSeen: () => void;
   startSpotlightTour: () => void;
   stopSpotlightTour: () => void;
@@ -119,7 +116,6 @@ export const useUiStore = create<UiState>((set, get) => ({
   authUser: initialAuth.user,
   isReviewDrawerOpen: false,
   isGuideOpen: false,
-  guideAudience: 'UMKM',
   guideStepRoute: null,
   hasSeenGuide: getInitialGuideSeen(),
   isSpotlightOpen: false,
@@ -176,18 +172,15 @@ export const useUiStore = create<UiState>((set, get) => ({
   setReviewDrawerOpen: (open) => set({ isReviewDrawerOpen: open }),
 
   openGuide: (opts) =>
-    set((s) => ({
+    set({
       isGuideOpen: true,
-      guideAudience: opts?.audience ?? s.guideAudience,
       guideStepRoute: opts?.route ?? null,
-    })),
+    }),
 
   closeGuide: () => {
     persistGuideSeen();
     set({ isGuideOpen: false, hasSeenGuide: true });
   },
-
-  setGuideAudience: (audience) => set({ guideAudience: audience }),
 
   markGuideSeen: () => {
     persistGuideSeen();

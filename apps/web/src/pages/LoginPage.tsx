@@ -73,7 +73,6 @@ export function LoginPage() {
       showToast(`Masuk sebagai ${authData.user.fullname} (${authData.user.role})`);
       navigate(authData.user.role === 'KITCHEN' ? '/kitchen' : '/');
     } catch (jwtErr) {
-      // Tetap di halaman /login dan tampilkan pesan error tanpa fallback login-sim
       const message = (jwtErr as Error).message || 'Username atau kata sandi salah.';
       setErrorMsg(message);
       showToast(message);
@@ -101,18 +100,11 @@ export function LoginPage() {
           <button
             type="button"
             data-testid="btn-login-open-guide"
-            onClick={() => openGuide({ audience: 'UMKM', route: '/login' })}
+            onClick={() => openGuide({ route: '/login' })}
             className="inline-flex items-center gap-1.5 rounded-full border border-[#047857] bg-[#ecfdf5] px-3 py-1 font-bold text-[#047857] transition hover:opacity-90"
           >
             <BookOpen className="h-3.5 w-3.5" />
             <span>Panduan & Tutorial</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/')}
-            className="px-1 font-semibold text-[#064e3b] underline underline-offset-4 hover:text-[#047857]"
-          >
-            Lewati ke Dashboard →
           </button>
         </div>
       </header>
@@ -346,9 +338,9 @@ export function LoginPage() {
           className="login-onboarding-floating flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs"
         >
           <div className="min-w-0">
-            <p className="font-bold text-[#0f2922]">Baru pertama kali membuka prototipe?</p>
+            <p className="font-bold text-[#0f2922]">Baru pertama kali membuka aplikasi?</p>
             <p className="text-[#4a6158]">
-              Pelajari alur lengkap dari Login sampai Cetak Resi Thermal dan rincian pembagian fitur Tim Capstone.
+              Pelajari alur lengkap dari Login sampai Cetak Resi Thermal 70x50mm.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -362,17 +354,10 @@ export function LoginPage() {
             </button>
             <button
               type="button"
-              onClick={() => openGuide({ audience: 'UMKM', route: '/login' })}
+              onClick={() => openGuide({ route: '/login' })}
               className="rounded-lg bg-[#064e3b] px-3 py-1.5 font-bold text-[#f6e6b4]"
             >
               Panduan UMKM
-            </button>
-            <button
-              type="button"
-              onClick={() => openGuide({ audience: 'TIM', route: '/login' })}
-              className="rounded-lg bg-[#161c26] px-3 py-1.5 font-bold text-amber-300"
-            >
-              Panduan Tim Capstone
             </button>
             <button
               type="button"

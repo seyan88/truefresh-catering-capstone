@@ -141,7 +141,7 @@ export function AnalyticsPage() {
   const [pieCategory, setPieCategory] = useState<'income' | 'expense'>('income');
 
   const { data, isLoading } = useQuery({
-    queryKey: ['analytics', 'overview', from, to, piePeriod],
+    queryKey: ['analytics', 'overview', from, to],
     queryFn: () =>
       apiFetch<AnalyticsOverview>(
         `/api/v1/analytics/overview?from=${from}&to=${to}&periodDays=${piePeriod}`
@@ -223,7 +223,7 @@ export function AnalyticsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-bold tracking-widest uppercase text-[var(--accent-pandan)]">
-            Data Science Insights · Axel & Jihan
+            Analitik Operasional & Data Science
           </p>
           <h1 className="page-headline mt-1 text-3xl">Analitik Margin, Produksi & Retensi</h1>
         </div>
@@ -622,22 +622,16 @@ export function AnalyticsPage() {
                       title={tooltipText}
                       className="flex h-44 w-9 flex-col-reverse overflow-hidden rounded-lg border border-[var(--divider-soft)] bg-[var(--surface-step-1)]"
                     >
-                      {week.packages.map((pkg) => {
-                        const colorIdx = uniquePackageNames.indexOf(pkg.packageName);
-                        return (
-                          <div
-                            key={pkg.packageName}
-                            style={{
-                              height: `${pkg.sharePct}%`,
-                              backgroundColor: getPackageColor(
-                                pkg.packageName,
-                                colorIdx >= 0 ? colorIdx : 0
-                              ),
-                            }}
-                            className="w-full transition-all"
-                          />
-                        );
-                      })}
+                      {week.packages.map((pkg, idx) => (
+                        <div
+                          key={pkg.packageName}
+                          style={{
+                            height: `${pkg.sharePct}%`,
+                            backgroundColor: getPackageColor(pkg.packageName, idx),
+                          }}
+                          className="w-full transition-all"
+                        />
+                      ))}
                     </div>
                     <span className="text-center text-[10px] font-bold text-[var(--ink-muted)]">
                       {week.weekLabel}
