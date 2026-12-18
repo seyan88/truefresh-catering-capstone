@@ -12,6 +12,7 @@
     "verify:logic": "vitest run tests/auth-authorization.test.ts tests/business-logic.audit.test.ts --reporter=verbose"
   },
   "dependencies": {
+    "@google/genai": "^3.10.0",
     "@truefresh/shared": "*",
     "compression": "^1.8.0",
     "cookie-parser": "^1.4.7",

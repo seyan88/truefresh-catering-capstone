@@ -54,7 +54,25 @@ const EnvSchema = z.object({
     .trim()
     .optional()
     .transform((v) => (v && v.length > 0 ? v : undefined)),
+  GEMINI_API_KEY: z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => (v && v.length > 0 ? v : undefined)),
+  GEMINI_MODEL: z.string().trim().min(1).default('gemini-3.8-flash'),
+  GEMINI_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .min(1000)
+    .max(300000)
+    .default(60000),
   INTEGRATION_TIMEOUT_MS: z.coerce.number().int().min(500).max(30000).default(8000),
+  OCR_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .min(1000)
+    .max(300000)
+    .default(120000),
 });
 
 export type AppEnv = z.infer<typeof EnvSchema>;

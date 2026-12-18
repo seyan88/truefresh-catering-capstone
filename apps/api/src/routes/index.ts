@@ -9,6 +9,7 @@ import { OrdersController } from '../controllers/orders.controller.js';
 import { ReviewsController } from '../controllers/reviews.controller.js';
 import { ThermalController } from '../controllers/thermal.controller.js';
 import { createOcrProvider } from '../integrations/ai-ocr/ocr.provider.js';
+import { ReceiptExtractor } from '../services/gemini/receipt-extractor.js';
 import { createAnalyticsProvider } from '../integrations/data-science/analytics.provider.js';
 import type { TokenManager } from '../security/tokenManager.js';
 import { AuthRepository, AuthService } from '../services/auth.service.js';
@@ -43,6 +44,7 @@ export function registerRoutes(
 
   // Kamar Integrasi OOP (AI/OCR & Data Science — siap TypeScript maupun HTTP/Python)
   const ocrProvider = createOcrProvider(env);
+  const receiptExtractor = new ReceiptExtractor(env);
   const analyticsProvider = createAnalyticsProvider(db, env);
 
   // Domain OOP Controllers
@@ -50,7 +52,12 @@ export function registerRoutes(
   const ordersCtrl = new OrdersController(orderService);
   const thermalCtrl = new ThermalController(db);
   const kitchenCtrl = new KitchenController(db, cache);
-  const financeCtrl = new FinanceController(financeService, ocrProvider, env);
+  const financeCtrl = new FinanceController(
+    financeService,
+    ocrProvider,
+    receiptExtractor,
+    env,
+  );
   const analyticsCtrl = new AnalyticsController(analyticsProvider, cache);
   const reviewsCtrl = new ReviewsController(db, env, cache);
 
