@@ -66,7 +66,7 @@ status: "COMPLETED (Phase 2 Verified)"
 - [x] T022 [Ops] Jalankan server produksi di port `3090`, verifikasi `/healthz`, `sdd_release_gate.py`, dan sinkronkan progres ke Obsidian Vault
 
 ### Phase 7: Production Mode Evil QA Bugfixes (`T023..T028`)
-- [ ] T023 [RBAC] Kunci tombol `"Buka Halaman Ini"` untuk role `KITCHEN` di `InteractiveGuideTour.tsx`, tambah route guard `KITCHEN` di `App.tsx`, dan perbarui copy `guideContent.ts`
+- [x] T023 [RBAC] Kunci tombol `"Buka Halaman Ini"` untuk role `KITCHEN` di `InteractiveGuideTour.tsx`, tambah route guard `KITCHEN` di `App.tsx`, dan perbarui copy `guideContent.ts`
 - [ ] T024 [Spotlight] Perbaiki `SpotlightCoachmarkTour.tsx` agar polling menunggu target setelah flip kartu `/login` dan `"Lanjut Tanpa Klik"` tidak melompati Step 2
 - [ ] T025 [LoginUI] Perbaiki overlap `.login-topbar` vs `"Masuk Dapur"`, tombol mata `pointer-events: auto`, celah scroll bawah, dan percepat durasi tirai di `login-craft.css`
 - [ ] T026 [Shell&Orders] Hilangkan flash header saat logout di `AppShell.tsx`, bersihkan teks `"Review Tim"` & tambah filter pencarian di `OrdersPage.tsx`

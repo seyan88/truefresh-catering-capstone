@@ -42,6 +42,9 @@ export function InteractiveGuideTour() {
   const step = APP_GUIDE_STEPS[activeIndex] ?? APP_GUIDE_STEPS[0];
   const isFirst = activeIndex === 0;
   const isLast = activeIndex === APP_GUIDE_STEPS.length - 1;
+  const effectiveRole = authUser?.role ?? activeRole;
+  const isStepAllowedForRole =
+    effectiveRole !== 'KITCHEN' || step.route === '/kitchen' || step.route === '/login';
 
   const handleOpenStepRoute = () => {
     // Jangan ubah role JWT jika user sudah login (khususnya akun KITCHEN)
@@ -211,16 +214,24 @@ export function InteractiveGuideTour() {
                 </button>
               )}
 
-              {location.pathname !== step.route && (
-                <button
-                  type="button"
-                  onClick={handleOpenStepRoute}
-                  data-testid="btn-guide-go-route"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent-pandan)] bg-[var(--surface-tint-emerald)] px-3.5 py-2 text-xs font-bold text-[var(--accent-pandan)]"
-                >
-                  <span>Buka Halaman Ini</span>
-                </button>
-              )}
+              {location.pathname !== step.route &&
+                (isStepAllowedForRole ? (
+                  <button
+                    type="button"
+                    onClick={handleOpenStepRoute}
+                    data-testid="btn-guide-go-route"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent-pandan)] bg-[var(--surface-tint-emerald)] px-3.5 py-2 text-xs font-bold text-[var(--accent-pandan)]"
+                  >
+                    <span>Buka Halaman Ini</span>
+                  </button>
+                ) : (
+                  <span
+                    data-testid="guide-owner-only-badge"
+                    className="inline-flex items-center rounded-xl border border-[var(--divider-soft)] bg-[var(--surface-step-2)] px-3 py-2 text-[11px] font-semibold text-[var(--ink-muted)]"
+                  >
+                    Khusus Akun Owner
+                  </span>
+                ))}
 
               {isLast ? (
                 <button

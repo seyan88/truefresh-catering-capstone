@@ -111,7 +111,7 @@ export const APP_GUIDE_STEPS: GuideStepItem[] = [
         'Pengurangan otomatis terhadap jadwal langganan yang ditandai OFF di Matriks Langganan.',
       ],
       caraPakai: [
-        'Klik "Mode Dapur" di bagian atas kapan saja untuk melihat layar persis seperti tablet di ruang masak.',
+        'Masuk menggunakan akun Staf Dapur pada layar Login (atau klik "Mode Dapur" saat mode preview) untuk membuka tampilan tablet khusus ruang masak.',
         'Saat Owner menekan "Setujui Pesanan" di Antrean Pesanan, porsi masakan langsung bertambah di layar ini.',
       ],
     },
