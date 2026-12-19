@@ -482,7 +482,7 @@ html:has(.login-stage) {
   color: #0f2922;
 }
 
-@media (max-width: 899px) {
+@media (max-width: 1023px), (orientation: portrait) {
   .login-stage {
     display: flex;
     flex-direction: column;
@@ -589,8 +589,8 @@ html:has(.login-stage) {
 
   .login-onboarding-floating {
     position: static;
-    width: calc(100% - 32px);
-    margin: 4px 16px 0;
+    width: min(calc(100% - 32px), 560px);
+    margin: 4px auto 0;
     padding: 10px 12px;
   }
 }
