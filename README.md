@@ -78,4 +78,4 @@ Model menggunakan bobot pretrained resmi PaddleOCR, bukan hasil training dari aw
 
 **Download AI OCR Models:**
 
-[Google Drive - True Fresh AI OCR Models](https://drive.google.com/drive/folders/1EbPQijdAB6RkwlpHGRSJo0FdZh5aSkm1?usp=sharing)
+[Google Drive - True Fresh AI OCR Models]https://drive.google.com/drive/folders/1AlDP7QthmVxkLcBLxQIjh3RIp05p-cWZ?usp=drive_link
