@@ -67,6 +67,7 @@ export function OrdersPage() {
   const [targetDate, setTargetDate] = useState(todayIsoWitaClient());
   const [subTab, setSubTab] = useState<SubTab>('wa-sandbox');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [pdfPreview, setPdfPreview] = useState<{
     open: boolean;
@@ -294,7 +295,14 @@ export function OrdersPage() {
     onError: (err: Error) => showToast(err.message),
   });
 
-  const filteredSandbox = pulledOrders.filter((o) => (statusFilter === 'ALL' ? true : o.status === statusFilter));
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredSandbox = pulledOrders.filter((o) => {
+    const matchesStatus = statusFilter === 'ALL' ? true : o.status === statusFilter;
+    if (!matchesStatus) return false;
+    if (!normalizedQuery) return true;
+    const haystack = `${o.customerName} ${o.address} ${o.specialNotes} ${o.phone}`.toLowerCase();
+    return haystack.includes(normalizedQuery);
+  });
   const draftCount = pulledOrders.filter((o) => o.status === 'DRAFT_PENDING_REVIEW').length;
   const approvedCount = pulledOrders.filter((o) => o.status === 'CONFIRMED').length;
 
@@ -451,6 +459,16 @@ export function OrdersPage() {
               subTab === 'wa-sandbox' ? '' : 'invisible pointer-events-none'
             }`}
           >
+            <input
+              type="search"
+              data-testid="orders-search-input"
+              aria-label="Cari pesanan berdasarkan nama, alamat, atau catatan"
+              placeholder="Cari nama / alamat..."
+              disabled={!isPulled}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-44 rounded-full border border-[var(--divider-soft)] bg-[var(--surface-step-1)] px-3 py-1 text-xs font-normal text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] disabled:opacity-50"
+            />
             <button
               type="button"
               disabled={!isPulled}
@@ -496,7 +514,7 @@ export function OrdersPage() {
                 <p className="font-serif text-2xl font-bold">Antrean Pesanan Masih Kosong</p>
                 <p className="mx-auto mt-2 max-w-lg text-sm text-[var(--ink-muted)]">
                   Web hanya menarik chat WhatsApp pada tanggal hari terpilih (<strong>{targetDate}</strong>). Klik tombol{' '}
-                  <strong>&ldquo;Tarik Data Chat WA&rdquo;</strong> di kanan atas untuk memuat data simulasi, mengecek penanda persetujuan, mengubah menu, dan langsung mencetak stiker pesanan yang sudah disetujui. Saat berpindah ke halaman non-pesanan (seperti Analitik DS atau Review Tim), data tarikan sementara otomatis kembali kosong.
+                  <strong>&ldquo;Tarik Data Chat WA&rdquo;</strong> di kanan atas untuk memuat data simulasi, mengecek penanda persetujuan, mengubah menu, dan langsung mencetak stiker pesanan yang sudah disetujui. Saat berpindah ke halaman non-pesanan (seperti Analitik DS atau Login), data tarikan sementara otomatis kembali kosong.
                 </p>
                 <button
                   type="button"

@@ -15,12 +15,12 @@ export function OverviewPage() {
   const today = todayIsoWitaClient();
   const { isPulled, pulledOrders } = useWaPullSandboxStore();
 
-  const { data: baselineOrders = [] } = useQuery({
+  const { data: baselineOrders = [], isLoading: ordersLoading } = useQuery({
     queryKey: ['orders'],
     queryFn: () => apiFetch<OrderDTO[]>('/api/v1/orders'),
   });
 
-  const { data: finance } = useQuery({
+  const { data: finance, isLoading: financeLoading } = useQuery({
     queryKey: ['finance', 'summary'],
     queryFn: () => apiFetch<FinanceSummaryDTO>('/api/v1/finance/summary'),
   });
@@ -79,7 +79,7 @@ export function OverviewPage() {
               Belum Disetujui
             </span>
             <div className="mt-4">
-              <p className="font-serif text-4xl font-bold">{draftCount}</p>
+              <p className="font-serif text-4xl font-bold">{ordersLoading && !isPulled ? '…' : draftCount}</p>
               <p className="text-xs text-[var(--ink-muted)]">
                 {isPulled ? 'Termasuk tarikan WA dummy hari ini' : 'Klik Tarik Data Chat WA di menu Order'}
               </p>
@@ -92,7 +92,7 @@ export function OverviewPage() {
               Box Terjadwal Aktif
             </span>
             <div className="mt-4">
-              <p className="font-serif text-4xl font-bold">{todayBoxes}</p>
+              <p className="font-serif text-4xl font-bold">{ordersLoading && !isPulled ? '…' : todayBoxes}</p>
               <p className="text-xs text-[var(--ink-muted)]">Porsi terkonfirmasi siap produksi</p>
             </div>
           </div>
@@ -105,7 +105,7 @@ export function OverviewPage() {
               <Flame className="h-4 w-4 text-[var(--accent-spice)]" />
             </div>
             <p className="mt-2 font-serif text-3xl font-bold text-[var(--accent-pandan)]">
-              {formatIdr((finance?.netMarginIdr ?? 0) + sandboxIncome)}
+              {financeLoading && !isPulled ? '…' : formatIdr((finance?.netMarginIdr ?? 0) + sandboxIncome)}
             </p>
             <p className="mt-1 text-xs text-[var(--ink-muted)]">
               Pemasukan {formatIdr((finance?.totalIncomeIdr ?? 0) + sandboxIncome)} · Pengeluaran{' '}

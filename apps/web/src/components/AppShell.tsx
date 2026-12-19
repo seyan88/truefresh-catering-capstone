@@ -126,10 +126,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         // tetap bersihkan sesi lokal walau token sudah kedaluwarsa
       }
     }
+    navigate('/login', { replace: true });
     clearAuthSession();
     queryClient.clear();
     showToast('Sesi login berhasil diakhiri');
-    navigateSmooth('/login');
   };
 
   const cycleTheme = () => {
