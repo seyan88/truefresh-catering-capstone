@@ -1,4 +1,3 @@
-
 import os
 
 os.environ["OMP_NUM_THREADS"] = "2"
@@ -6,26 +5,28 @@ os.environ["MKL_NUM_THREADS"] = "2"
 os.environ["FLAGS_use_mkldnn"] = "0"
 
 import time
-
 import cv2
 import numpy as np
 
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from paddleocr import PaddleOCR
 
+MAX_IMAGE_SIZE = 1024
 
 app = FastAPI(
     title="True Fresh Catering - OCR API",
     description="API pembacaan nota belanja menggunakan PaddleOCR",
-    version="1.1.0"
+    version="1.3.0"
 )
 
-
-print("[INIT] Memuat model PaddleOCR...", flush=True)
+print("[INIT] Memuat model PP-OCRv5 Mobile...", flush=True)
 
 ocr = PaddleOCR(
-    lang="en",
-    use_textline_orientation=True,
+    text_detection_model_name="PP-OCRv5_mobile_det",
+    text_recognition_model_name="latin_PP-OCRv5_mobile_rec",
+    use_textline_orientation=False,
+    use_doc_unwarping=False,
+    use_doc_orientation_classify=False,
     enable_mkldnn=False
 )
 
@@ -50,21 +51,20 @@ def health():
 
 @app.post("/extract-receipt")
 async def extract_receipt(file: UploadFile = File(...)):
-
     start_time = time.time()
 
     print("[OCR] Request diterima.", flush=True)
 
-    if not file.content_type or not file.content_type.startswith("image/"):
-        raise HTTPException(
-            status_code=400,
-            detail="File harus berupa gambar."
-        )
-
     try:
-        contents = await file.read()
+        if not file.content_type or not file.content_type.startswith("image/"):
+            raise HTTPException(
+                status_code=400,
+                detail="File harus berupa gambar."
+            )
 
-        if not contents:
+        image_bytes = await file.read()
+
+        if not image_bytes:
             raise HTTPException(
                 status_code=400,
                 detail="File gambar kosong."
@@ -72,11 +72,11 @@ async def extract_receipt(file: UploadFile = File(...)):
 
         print(
             f"[OCR] File diterima: {file.filename}, "
-            f"ukuran: {len(contents)} bytes",
+            f"ukuran: {len(image_bytes)} bytes",
             flush=True
         )
 
-        image_array = np.frombuffer(contents, dtype=np.uint8)
+        image_array = np.frombuffer(image_bytes, np.uint8)
 
         image = cv2.imdecode(
             image_array,
@@ -89,8 +89,41 @@ async def extract_receipt(file: UploadFile = File(...)):
                 detail="Gambar tidak dapat dibaca."
             )
 
+        original_height, original_width = image.shape[:2]
+
         print(
-            f"[OCR] Gambar berhasil dibaca: {image.shape}",
+            f"[OCR] Ukuran gambar asli: "
+            f"{original_width}x{original_height}",
+            flush=True
+        )
+
+        resize_start = time.time()
+
+        height, width = image.shape[:2]
+        max_dimension = max(height, width)
+
+        if max_dimension > MAX_IMAGE_SIZE:
+            scale = MAX_IMAGE_SIZE / max_dimension
+
+            new_width = int(width * scale)
+            new_height = int(height * scale)
+
+            image = cv2.resize(
+                image,
+                (new_width, new_height),
+                interpolation=cv2.INTER_AREA
+            )
+
+        resize_time = time.time() - resize_start
+
+        print(
+            f"[OCR] Ukuran setelah resize: "
+            f"{image.shape[1]}x{image.shape[0]}",
+            flush=True
+        )
+
+        print(
+            f"[OCR] Resize selesai dalam {resize_time:.2f} detik.",
             flush=True
         )
 
@@ -103,14 +136,14 @@ async def extract_receipt(file: UploadFile = File(...)):
         prediction_time = time.time() - prediction_start
 
         print(
-            f"[OCR] Prediksi selesai dalam {prediction_time:.2f} detik.",
+            f"[OCR] Prediksi selesai dalam "
+            f"{prediction_time:.2f} detik.",
             flush=True
         )
 
         extracted_lines = []
 
         for page in result:
-
             data = page.json
 
             if callable(data):
@@ -122,52 +155,63 @@ async def extract_receipt(file: UploadFile = File(...)):
             scores = res.get("rec_scores", [])
 
             for index, text in enumerate(texts):
-
-                if text is None:
+                if not text or not str(text).strip():
                     continue
 
-                confidence = None
+                confidence = 0.0
 
-                if index < len(scores) and scores[index] is not None:
-                    confidence = round(float(scores[index]), 4)
+                if index < len(scores):
+                    try:
+                        confidence = float(scores[index])
+                    except (TypeError, ValueError):
+                        confidence = 0.0
 
                 extracted_lines.append({
-                    "text": str(text),
-                    "confidence": confidence
+                    "text": str(text).strip(),
+                    "confidence": round(confidence, 4)
                 })
 
-        extracted_text = [
+        raw_text = "\n".join(
             line["text"] for line in extracted_lines
-        ]
+        )
 
-        available_confidences = [
-            line["confidence"]
-            for line in extracted_lines
-            if line["confidence"] is not None
-        ]
+        total_lines = len(extracted_lines)
 
-        avg_confidence = None
-
-        if available_confidences:
-            avg_confidence = round(
-                sum(available_confidences) / len(available_confidences),
-                4
-            )
+        if total_lines > 0:
+            avg_confidence = sum(
+                line["confidence"]
+                for line in extracted_lines
+            ) / total_lines
+        else:
+            avg_confidence = 0.0
 
         total_time = time.time() - start_time
 
         print(
-            f"[OCR] Total baris: {len(extracted_lines)}",
+            f"[OCR] Total baris: {total_lines}",
             flush=True
         )
 
         print(
-            f"[OCR] Rata-rata confidence: {avg_confidence}",
+            f"[OCR] Rata-rata confidence: "
+            f"{avg_confidence:.3f}",
             flush=True
         )
 
         print(
-            f"[OCR] Selesai. Total waktu: {total_time:.2f} detik.",
+            f"[OCR] Waktu resize: {resize_time:.2f} detik",
+            flush=True
+        )
+
+        print(
+            f"[OCR] Waktu prediksi: "
+            f"{prediction_time:.2f} detik",
+            flush=True
+        )
+
+        print(
+            f"[OCR] Selesai. Total waktu: "
+            f"{total_time:.2f} detik.",
             flush=True
         )
 
@@ -175,10 +219,10 @@ async def extract_receipt(file: UploadFile = File(...)):
             "success": True,
             "filename": file.filename,
             "data": {
-                "rawText": "\n".join(extracted_text),
-                "totalLines": len(extracted_lines),
+                "rawText": raw_text,
+                "totalLines": total_lines,
                 "lines": extracted_lines,
-                "avgConfidence": avg_confidence
+                "avgConfidence": round(avg_confidence, 4)
             },
             "processingTime": round(total_time, 2)
         }
@@ -187,9 +231,8 @@ async def extract_receipt(file: UploadFile = File(...)):
         raise
 
     except Exception as e:
-
         print(
-            f"[OCR ERROR] {type(e).__name__}: {str(e)}",
+            f"[ERROR] OCR gagal: {str(e)}",
             flush=True
         )
 
