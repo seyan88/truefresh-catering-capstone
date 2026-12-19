@@ -61,14 +61,11 @@ export function FinancePage() {
   const ocrDialogRef = useRef<HTMLDialogElement | null>(null);
 
   const [receiptType, setReceiptType] = useState<ReceiptType>('handwriting');
-  const [merchantName, setMerchantName] = useState('Pasar Badung - Lapak Ibu Komang');
+  const [merchantName, setMerchantName] = useState('');
   const [receiptDate, setReceiptDate] = useState(todayIsoWitaClient());
   const [receiptImagePath, setReceiptImagePath] = useState('');
   const [compressNote, setCompressNote] = useState('');
-  const [items, setItems] = useState<EditableOcrRow[]>([
-    { ingredientName: 'Ayam Fillet', qty: 4, unit: 'kg', unitPriceIdr: 44000, confidence: 0.94 },
-    { ingredientName: 'Sawi Ijo', qty: 3, unit: 'ikat', unitPriceIdr: 7000, confidence: 0.67 },
-  ]);
+  const [items, setItems] = useState<EditableOcrRow[]>([{ ...EMPTY_ROW }]);
 
   const ocrMut = useMutation({
     mutationFn: async (file: File) => {
@@ -83,6 +80,9 @@ export function FinancePage() {
       const fd = new FormData();
       fd.append('receiptTypeHint', receiptType);
       fd.append('receiptImage', compressed.file);
+      if (compressed.previewUrl) {
+        URL.revokeObjectURL(compressed.previewUrl);
+      }
       return apiFetch<{
         receiptType: ReceiptType;
         merchantName: string;
@@ -133,6 +133,9 @@ export function FinancePage() {
     saveExpenseMut.reset();
     setCompressNote('');
     setReceiptImagePath('');
+    setMerchantName('');
+    setReceiptDate(todayIsoWitaClient());
+    setItems([{ ...EMPTY_ROW }]);
   };
 
   useDialogLightDismiss(ocrDialogRef, ocrOpen, closeOcrModal);

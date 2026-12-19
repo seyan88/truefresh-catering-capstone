@@ -141,7 +141,7 @@ export function AnalyticsPage() {
   const [pieCategory, setPieCategory] = useState<'income' | 'expense'>('income');
 
   const { data, isLoading } = useQuery({
-    queryKey: ['analytics', 'overview', from, to],
+    queryKey: ['analytics', 'overview', from, to, piePeriod],
     queryFn: () =>
       apiFetch<AnalyticsOverview>(
         `/api/v1/analytics/overview?from=${from}&to=${to}&periodDays=${piePeriod}`
@@ -622,12 +622,15 @@ export function AnalyticsPage() {
                       title={tooltipText}
                       className="flex h-44 w-9 flex-col-reverse overflow-hidden rounded-lg border border-[var(--divider-soft)] bg-[var(--surface-step-1)]"
                     >
-                      {week.packages.map((pkg, idx) => (
+                      {week.packages.map((pkg) => (
                         <div
                           key={pkg.packageName}
                           style={{
                             height: `${pkg.sharePct}%`,
-                            backgroundColor: getPackageColor(pkg.packageName, idx),
+                            backgroundColor: getPackageColor(
+                              pkg.packageName,
+                              uniquePackageNames.indexOf(pkg.packageName)
+                            ),
                           }}
                           className="w-full transition-all"
                         />

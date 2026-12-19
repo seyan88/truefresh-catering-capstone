@@ -21,6 +21,7 @@ export function InteractiveGuideTour() {
   const {
     isGuideOpen,
     guideStepRoute,
+    authUser,
     activeRole,
     setActiveRole,
     closeGuide,
@@ -43,15 +44,17 @@ export function InteractiveGuideTour() {
   const isLast = activeIndex === APP_GUIDE_STEPS.length - 1;
 
   const handleOpenStepRoute = () => {
-    // Pastikan halaman target bisa diakses saat user mencoba dari panduan
-    if (step.route === '/kitchen' && activeRole !== 'KITCHEN') {
-      setActiveRole('KITCHEN');
-    } else if (
-      step.route !== '/kitchen' &&
-      step.route !== '/login' &&
-      activeRole === 'KITCHEN'
-    ) {
-      setActiveRole('OWNER');
+    // Jangan ubah role JWT jika user sudah login (khususnya akun KITCHEN)
+    if (!authUser) {
+      if (step.route === '/kitchen' && activeRole !== 'KITCHEN') {
+        setActiveRole('KITCHEN');
+      } else if (
+        step.route !== '/kitchen' &&
+        step.route !== '/login' &&
+        activeRole === 'KITCHEN'
+      ) {
+        setActiveRole('OWNER');
+      }
     }
     closeGuide();
     if (location.pathname !== step.route) {

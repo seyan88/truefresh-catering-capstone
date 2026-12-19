@@ -160,7 +160,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <div>
                 <p className="font-serif text-sm font-bold leading-tight">True Fresh Catering</p>
                 <p className="text-[11px] text-[var(--ink-muted)]">
-                  {authUser ? `${authUser.fullname} (${authUser.role})` : 'Bali Ops · Prototipe Review Tim'}
+                  {authUser ? `${authUser.fullname} (${authUser.role})` : 'True Fresh Catering · Bali Ops'}
                 </p>
               </div>
             </button>
