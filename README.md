@@ -66,3 +66,16 @@ Setelah berjalan:
 - Dokumentasi Kontrak API Interaktif: `http://127.0.0.1:3090/api/v1/docs` (Live: `https://capstone.oxiox.my.id/api/v1/docs`)
 - Spesifikasi OpenAPI JSON: `http://127.0.0.1:3090/api/v1/openapi.json`
 - Health Probe: `http://127.0.0.1:3090/healthz` & `http://127.0.0.1:3090/readyz`
+
+## AI Model
+
+Project True Fresh Catering menggunakan pretrained model resmi PaddleOCR:
+
+- PP-OCRv5 Mobile Detection
+- Latin PP-OCRv5 Mobile Recognition
+
+Model menggunakan bobot pretrained resmi PaddleOCR, bukan hasil training dari awal atau fine-tuning sendiri. Implementasi OCR dilengkapi preprocessing gambar menggunakan OpenCV.
+
+**Download AI OCR Models:**
+
+[Google Drive - True Fresh AI OCR Models](https://drive.google.com/drive/folders/1EbPQijdAB6RkwlpHGRSJo0FdZh5aSkm1?usp=sharing)
