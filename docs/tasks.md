@@ -70,5 +70,5 @@ status: "COMPLETED (Phase 2 Verified)"
 - [x] T024 [Spotlight] Perbaiki `SpotlightCoachmarkTour.tsx` agar polling menunggu target setelah flip kartu `/login` dan `"Lanjut Tanpa Klik"` tidak melompati Step 2
 - [x] T025 [LoginUI] Perbaiki overlap `.login-topbar` vs `"Masuk Dapur"`, tombol mata `pointer-events: auto`, celah scroll bawah, dan percepat durasi tirai di `login-craft.css`
 - [x] T026 [Shell&Orders] Hilangkan flash header saat logout di `AppShell.tsx`, bersihkan teks `"Review Tim"` & tambah filter pencarian di `OrdersPage.tsx`
-- [ ] T027 [Analytics] Tambah `min-w-0` di `AnalyticsPage.tsx` (hilangkan overflow mobile `390px`) dan perbaiki penomoran minggu kalender di `analytics.provider.ts`
+- [x] T027 [Analytics] Tambah `min-w-0` di `AnalyticsPage.tsx` (hilangkan overflow mobile `390px`) dan perbaiki penomoran minggu kalender di `analytics.provider.ts`
 - [ ] T028 [CSP&Verify] Izinkan `static.cloudflareinsights.com` di `security.ts`, lulus `build + typecheck + test + verify:logic + browser QA`, lalu re-index `codebase-memory`

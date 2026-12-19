@@ -555,11 +555,24 @@ export class SqliteAnalyticsProvider extends BaseAnalyticsProvider {
         }
       }
 
+      const weekNumberMap = new Map<string, number>();
+      if (days === 30) {
+        let cursorWeek = getIsoWeekMonday(fromDate);
+        const endWeek = getIsoWeekMonday(anchorDate);
+        let wk = 1;
+        while (cursorWeek <= endWeek) {
+          weekNumberMap.set(cursorWeek, wk);
+          cursorWeek = addUtcDays(cursorWeek, 7);
+          wk += 1;
+        }
+      }
+
       const sortedKeys = Array.from(buckets.keys()).sort();
       const totalIdr = sortedKeys.reduce((sum, k) => sum + (buckets.get(k)?.amountIdr ?? 0), 0);
       const slices: DsPaymentSlice[] = sortedKeys.map((k, idx) => {
         const b = buckets.get(k)!;
-        const label = days === 30 ? `Minggu ${idx + 1} (${b.label})` : b.label;
+        const weekNum = weekNumberMap.get(k) ?? idx + 1;
+        const label = days === 30 ? `Minggu ${weekNum} (${b.label})` : b.label;
         const sharePct = totalIdr > 0 ? Number(((b.amountIdr / totalIdr) * 100).toFixed(1)) : 0;
         return {
           label,

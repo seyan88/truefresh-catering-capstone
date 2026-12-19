@@ -248,7 +248,7 @@ export function AnalyticsPage() {
       {/* BARIS 1: PIE CHART PEMASUKAN/PENGELUARAN (7 HARI / 30 HARI) & MULTI-LINE BEBAN PRODUKSI */}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* 1. Pie Chart Kontribusi Pemasukan vs Pengeluaran */}
-        <div className="tone-panel flex flex-col justify-between border border-[var(--divider-soft)] p-6 lg:col-span-5">
+        <div className="tone-panel min-w-0 flex flex-col justify-between border border-[var(--divider-soft)] p-6 lg:col-span-5">
           <div className="space-y-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -420,7 +420,7 @@ export function AnalyticsPage() {
         </div>
 
         {/* 2. Multi-Line Chart Tren Beban Produksi per Hari */}
-        <div className="tone-panel flex flex-col justify-between border border-[var(--divider-soft)] p-6 lg:col-span-7">
+        <div className="tone-panel min-w-0 flex flex-col justify-between border border-[var(--divider-soft)] p-6 lg:col-span-7">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Activity className="h-5 w-5 text-[var(--accent-spice)]" />
