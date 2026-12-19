@@ -71,4 +71,4 @@ status: "COMPLETED (Phase 2 Verified)"
 - [x] T025 [LoginUI] Perbaiki overlap `.login-topbar` vs `"Masuk Dapur"`, tombol mata `pointer-events: auto`, celah scroll bawah, dan percepat durasi tirai di `login-craft.css`
 - [x] T026 [Shell&Orders] Hilangkan flash header saat logout di `AppShell.tsx`, bersihkan teks `"Review Tim"` & tambah filter pencarian di `OrdersPage.tsx`
 - [x] T027 [Analytics] Tambah `min-w-0` di `AnalyticsPage.tsx` (hilangkan overflow mobile `390px`) dan perbaiki penomoran minggu kalender di `analytics.provider.ts`
-- [ ] T028 [CSP&Verify] Izinkan `static.cloudflareinsights.com` di `security.ts`, lulus `build + typecheck + test + verify:logic + browser QA`, lalu re-index `codebase-memory`
+- [x] T028 [CSP&Verify] Izinkan `static.cloudflareinsights.com` di `security.ts`, lulus `build + typecheck + test + verify:logic + browser QA`, lalu re-index `codebase-memory`
