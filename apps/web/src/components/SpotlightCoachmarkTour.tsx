@@ -98,6 +98,7 @@ export function SpotlightCoachmarkTour() {
   const advanceTimerRef = useRef<number | null>(null);
   const advancePollRef = useRef<number | null>(null);
   const enteredStepAtRef = useRef<number>(Date.now());
+  const prevStepKeyRef = useRef<string>('');
   const autoSkippedStepRef = useRef<string | null>(null);
   const prevWasInsideDialogRef = useRef<boolean>(false);
   const prevSpotlightOpenRef = useRef<boolean>(false);
@@ -113,6 +114,14 @@ export function SpotlightCoachmarkTour() {
     setSpotlightStepIndex,
     stopSpotlightTour,
   };
+
+  // Sinkronkan timestamp masuk step saat render agar updatePosition / interval tidak memakai timestamp lama
+  const currentStepKey = isSpotlightOpen && currentStep ? `${location.pathname}:${safeIndex}:${currentStep.id}` : '';
+  if (prevStepKeyRef.current !== currentStepKey) {
+    prevStepKeyRef.current = currentStepKey;
+    enteredStepAtRef.current = Date.now();
+    autoSkippedStepRef.current = null;
+  }
 
   useEffect(() => {
     const justOpened = !prevSpotlightOpenRef.current && isSpotlightOpen;
@@ -176,7 +185,7 @@ export function SpotlightCoachmarkTour() {
           goToStep(targetIdx);
           return;
         }
-        if (Date.now() - startedAt >= 1200) {
+        if (Date.now() - startedAt >= 1800) {
           clearAdvanceTimer();
           const fallbackIdx = findNextVisibleIndex(liveSteps, targetIdx);
           if (fallbackIdx !== -1) {
@@ -232,7 +241,12 @@ export function SpotlightCoachmarkTour() {
 
       if (!isStepTargetVisible(currentStep)) {
         setTargetRect(null);
-        if (advancePollRef.current !== null || advanceTimerRef.current !== null) {
+        if (
+          advancePollRef.current !== null ||
+          advanceTimerRef.current !== null ||
+          currentStep.id === 'login-switch-kitchen' ||
+          currentStep.id === 'login-switch-owner'
+        ) {
           return;
         }
         if (
@@ -293,19 +307,22 @@ export function SpotlightCoachmarkTour() {
     };
   }, [isSpotlightOpen, currentStep]);
 
-  // Auto-advance saat pengguna mengklik tombol yang sedang disorot
+  // Auto-advance saat pengguna mengklik tombol yang sedang disorot (delegasi dokumen agar aktif instan di 0ms)
   useEffect(() => {
     if (!isSpotlightOpen || !currentStep || !currentStep.requireClick) return;
-    let boundEl: Element | null = null;
     let handled = false;
 
-    const handleTargetClick = () => {
+    const handleDocClick = (event: MouseEvent) => {
       if (handled) return;
+      const targetNode = event.target instanceof Element ? event.target : null;
+      const matchedTarget = targetNode?.closest(currentStep.selector) ?? null;
+      if (!matchedTarget) return;
+
       if (
-        boundEl instanceof HTMLButtonElement &&
-        boundEl.type === 'submit' &&
-        boundEl.form &&
-        !boundEl.form.checkValidity()
+        matchedTarget instanceof HTMLButtonElement &&
+        matchedTarget.type === 'submit' &&
+        matchedTarget.form &&
+        !matchedTarget.form.checkValidity()
       ) {
         return;
       }
@@ -357,26 +374,11 @@ export function SpotlightCoachmarkTour() {
       pollToStepOrNextVisible(safeIndex + 1);
     };
 
-    const tryBind = () => {
-      const el = document.querySelector(currentStep.selector);
-      if (el && el !== boundEl) {
-        if (boundEl) {
-          boundEl.removeEventListener('click', handleTargetClick, true);
-        }
-        boundEl = el;
-        boundEl.addEventListener('click', handleTargetClick, true);
-      }
-    };
-
-    tryBind();
-    const bindPoll = window.setInterval(tryBind, 140);
+    document.addEventListener('click', handleDocClick, true);
 
     return () => {
-      window.clearInterval(bindPoll);
+      document.removeEventListener('click', handleDocClick, true);
       clearAdvanceTimer();
-      if (boundEl) {
-        boundEl.removeEventListener('click', handleTargetClick, true);
-      }
     };
   }, [
     isSpotlightOpen,
