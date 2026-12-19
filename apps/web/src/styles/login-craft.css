@@ -134,8 +134,18 @@ html:has(.login-stage) {
 
 .form-box.register {
   right: 0;
-  padding: 96px 48px 64px;
+  align-items: flex-start;
+  padding: 92px 48px 48px;
   pointer-events: none;
+}
+
+.form-box.register .form-title {
+  margin-bottom: 18px;
+}
+
+.form-box.register .craft-input-box {
+  height: 46px;
+  margin-bottom: 12px;
 }
 
 .auth-card:not(.active) .form-box.login {
