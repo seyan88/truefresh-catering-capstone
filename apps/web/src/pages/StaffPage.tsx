@@ -137,6 +137,7 @@ export function StaffPage() {
         {/* Form Tambah Staf */}
         <form
           onSubmit={handleCreateSubmit}
+          data-testid="staff-create-form"
           className="tone-panel space-y-4 border border-[var(--divider-soft)] p-6 lg:col-span-5"
         >
           <div className="flex items-center gap-2">
@@ -208,6 +209,7 @@ export function StaffPage() {
           <button
             type="submit"
             disabled={createStaffMutation.isPending}
+            data-testid="btn-staff-submit"
             className="w-full rounded-xl bg-[var(--accent-pandan)] px-4 py-2.5 text-xs font-bold text-[var(--accent-pandan-ink)] transition hover:opacity-90 disabled:opacity-50"
           >
             {createStaffMutation.isPending ? 'Menyimpan...' : 'Simpan Akun Staf'}
@@ -215,7 +217,10 @@ export function StaffPage() {
         </form>
 
         {/* Daftar Akun Staf */}
-        <div className="tone-panel border border-[var(--divider-soft)] p-6 lg:col-span-7">
+        <div
+          data-testid="staff-account-list"
+          className="tone-panel border border-[var(--divider-soft)] p-6 lg:col-span-7"
+        >
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Users className="h-5 w-5 text-[var(--accent-spice)]" />

@@ -211,6 +211,29 @@ const SPOTLIGHT_MAP: Record<string, SpotlightStep[]> = {
         'Atur rentang tanggal analisis atau klik Lihat JSON Contract untuk memeriksa skema integrasi model forecasting tim DS.',
     },
   ],
+  '/staff': [
+    {
+      id: 'staff-form',
+      selector: '[data-testid="staff-create-form"]',
+      title: 'Formulir Tambah Akun Baru',
+      purpose:
+        'Isi Nama Lengkap, Username, Kata Sandi (minimal 6 karakter), lalu pilih Peran Dapur (KITCHEN) atau Owner untuk menambah akun operasional baru.',
+    },
+    {
+      id: 'staff-submit',
+      selector: '[data-testid="btn-staff-submit"]',
+      title: 'Simpan Akun ke Database',
+      purpose:
+        'Setelah formulir lengkap, klik tombol Simpan Akun Staf ini agar akun langsung tersimpan di SQLite dan siap dipakai di halaman Login.',
+    },
+    {
+      id: 'staff-list',
+      selector: '[data-testid="staff-account-list"]',
+      title: 'Daftar Akun & Kontrol Akses',
+      purpose:
+        'Pantau seluruh akun terdaftar, aktifkan atau nonaktifkan akses login staf dapur sewaktu-waktu, atau hapus akun lama tanpa mengganggu akun Owner yang sedang aktif.',
+    },
+  ],
 };
 
 export function getSpotlightStepsForRoute(pathname: string): SpotlightStep[] {

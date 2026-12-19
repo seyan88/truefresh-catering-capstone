@@ -156,6 +156,26 @@ export const APP_GUIDE_STEPS: GuideStepItem[] = [
       ],
     },
   },
+  {
+    route: '/staff',
+    shortLabel: 'Manajemen Staf',
+    title: 'Manajemen Akun Staf & Owner',
+    ownerDivisions: 'FS: Auth & RBAC Management',
+    summary: 'Tambah akun staf dapur atau owner baru, nonaktifkan akses sementara, dan kelola daftar akun aktif.',
+    umkm: {
+      tujuan:
+        'Memudahkan Owner membuat akun khusus tablet dapur atau admin tambahan tanpa membagikan sandi utama Owner, sekaligus memutus akses staf yang sudah tidak bertugas.',
+      yangAdaDiHalaman: [
+        'Formulir Tambah Akun Baru dengan pilihan peran Staf Dapur (KITCHEN) atau Owner (OWNER).',
+        'Daftar Akun Terdaftar lengkap dengan penanda status Aktif atau Nonaktif.',
+        'Tombol Nonaktifkan/Aktifkan serta Hapus pada akun lain (akun yang sedang login dikunci agar tidak terhapus sendiri).',
+      ],
+      caraPakai: [
+        'Isi Nama Lengkap, Username unik, Kata Sandi (min. 6 karakter), lalu pilih Peran yang sesuai dan klik Simpan Akun Staf.',
+        'Gunakan tombol Nonaktifkan bila staf sedang cuti atau berhenti agar login-nya langsung tertolak tanpa menghapus histori akun.',
+      ],
+    },
+  },
 ];
 
 export function getGuideIndexForRoute(pathname: string): number {
