@@ -150,6 +150,46 @@ export function SpotlightCoachmarkTour() {
     }
   }, []);
 
+  const pollToStepOrNextVisible = useCallback(
+    (targetIdx: number) => {
+      clearAdvanceTimer();
+      const targetStep = latestTourRef.current.steps[targetIdx];
+      if (!targetStep) {
+        latestTourRef.current.stopSpotlightTour();
+        return;
+      }
+      if (isStepTargetVisible(targetStep)) {
+        latestTourRef.current.setSpotlightStepIndex(targetIdx);
+        return;
+      }
+
+      const startedAt = Date.now();
+      advancePollRef.current = window.setInterval(() => {
+        const {
+          steps: liveSteps,
+          setSpotlightStepIndex: goToStep,
+          stopSpotlightTour: finishTour,
+        } = latestTourRef.current;
+        const candidate = liveSteps[targetIdx];
+        if (candidate && isStepTargetVisible(candidate)) {
+          clearAdvanceTimer();
+          goToStep(targetIdx);
+          return;
+        }
+        if (Date.now() - startedAt >= 1200) {
+          clearAdvanceTimer();
+          const fallbackIdx = findNextVisibleIndex(liveSteps, targetIdx);
+          if (fallbackIdx !== -1) {
+            goToStep(fallbackIdx);
+          } else {
+            finishTour();
+          }
+        }
+      }, 90);
+    },
+    [clearAdvanceTimer],
+  );
+
   // Tutup tur otomatis jika user berpindah ke rute halaman lain
   useEffect(() => {
     if (prevPathRef.current !== location.pathname) {
@@ -311,9 +351,7 @@ export function SpotlightCoachmarkTour() {
         return;
       }
 
-      advanceTimerRef.current = window.setTimeout(() => {
-        advanceToNextVisible(safeIndex + 1);
-      }, 420);
+      pollToStepOrNextVisible(safeIndex + 1);
     };
 
     const tryBind = () => {
@@ -345,12 +383,33 @@ export function SpotlightCoachmarkTour() {
     setSpotlightStepIndex,
     stopSpotlightTour,
     clearAdvanceTimer,
+    pollToStepOrNextVisible,
   ]);
 
   if (!isSpotlightOpen || !currentStep || typeof document === 'undefined') return null;
 
   const advanceManually = () => {
     clearAdvanceTimer();
+    const nextStep = steps[safeIndex + 1];
+    if (!nextStep) {
+      stopSpotlightTour();
+      return;
+    }
+
+    // Jika step saat ini adalah tombol flip/toggle di halaman yang sama (mis. /login),
+    // picu perpindahan panel agar step berikutnya (2 dari 3) tidak terlewat.
+    if (
+      !isStepTargetVisible(nextStep) &&
+      (currentStep.id === 'login-switch-kitchen' || currentStep.id === 'login-switch-owner')
+    ) {
+      const triggerEl = document.querySelector(currentStep.selector);
+      if (triggerEl instanceof HTMLElement) {
+        triggerEl.click();
+      }
+      pollToStepOrNextVisible(safeIndex + 1);
+      return;
+    }
+
     const nextIdx = findNextVisibleIndex(steps, safeIndex + 1);
     if (nextIdx !== -1) {
       setSpotlightStepIndex(nextIdx);
@@ -361,14 +420,35 @@ export function SpotlightCoachmarkTour() {
 
   const rewindManually = () => {
     clearAdvanceTimer();
+    const prevStep = steps[safeIndex - 1];
+    if (
+      prevStep &&
+      !isStepTargetVisible(prevStep) &&
+      (prevStep.id === 'login-switch-kitchen' || prevStep.id === 'login-switch-owner')
+    ) {
+      const reverseSelector =
+        prevStep.id === 'login-switch-kitchen'
+          ? '[data-testid="switch-to-owner-login"]'
+          : '[data-testid="switch-to-kitchen-login"]';
+      const triggerEl = document.querySelector(reverseSelector);
+      if (triggerEl instanceof HTMLElement) {
+        triggerEl.click();
+      }
+      pollToStepOrNextVisible(safeIndex - 1);
+      return;
+    }
     const prevIdx = findPrevVisibleIndex(steps, safeIndex - 1);
     if (prevIdx !== -1) {
       setSpotlightStepIndex(prevIdx);
     }
   };
 
-  const hasPrevVisible = findPrevVisibleIndex(steps, safeIndex - 1) !== -1;
-  const hasNextVisible = findNextVisibleIndex(steps, safeIndex + 1) !== -1;
+  const hasPrevVisible = safeIndex > 0;
+  const hasNextVisible =
+    safeIndex < steps.length - 1 &&
+    (findNextVisibleIndex(steps, safeIndex + 1) !== -1 ||
+      currentStep.id === 'login-switch-kitchen' ||
+      currentStep.id === 'login-switch-owner');
   const isLast = safeIndex === steps.length - 1 || !hasNextVisible;
 
   // Hitung koordinat 4 panel scrim agar lubang target benar-benar bisa diklik
