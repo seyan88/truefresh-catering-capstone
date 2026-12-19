@@ -6,7 +6,7 @@ html:has(.login-stage) {
 .login-stage {
   position: relative;
   width: 100%;
-  min-height: 100dvh;
+  min-height: max(100dvh, 720px);
   background-color: #fdfcf9;
   color: #0f2922;
 }
@@ -51,7 +51,7 @@ html:has(.login-stage) {
 .auth-card {
   position: relative;
   width: 100%;
-  min-height: 100dvh;
+  min-height: max(100dvh, 720px);
   background-color: #fdfcf9;
   overflow: hidden;
   isolation: isolate;
@@ -74,14 +74,14 @@ html:has(.login-stage) {
   transform-origin: bottom right;
   transform: rotate(16deg) skewY(60deg);
   will-change: transform;
-  transition: transform 0.82s cubic-bezier(0.77, 0, 0.175, 1) 0.24s;
+  transition: transform 0.48s cubic-bezier(0.77, 0, 0.175, 1) 0.08s;
   pointer-events: none;
   z-index: 1;
 }
 
 .auth-card.active .curved-shape {
   transform: rotate(0deg) skewY(0deg);
-  transition: transform 0.78s cubic-bezier(0.77, 0, 0.175, 1) 0.06s;
+  transition: transform 0.46s cubic-bezier(0.77, 0, 0.175, 1) 0.02s;
 }
 
 .auth-card .curved-shape2 {
@@ -96,8 +96,8 @@ html:has(.login-stage) {
   transform: rotate(0deg) skewY(0deg);
   will-change: transform;
   transition:
-    transform 0.78s cubic-bezier(0.77, 0, 0.175, 1) 0.06s,
-    border-color 0.25s ease;
+    transform 0.46s cubic-bezier(0.77, 0, 0.175, 1) 0.02s,
+    border-color 0.2s ease;
   pointer-events: none;
   z-index: 2;
 }
@@ -106,8 +106,8 @@ html:has(.login-stage) {
   border-top-color: #f6e6b4;
   transform: rotate(-16deg) skewY(-60deg);
   transition:
-    transform 0.82s cubic-bezier(0.77, 0, 0.175, 1) 0.24s,
-    border-color 0.25s ease 0.24s;
+    transform 0.48s cubic-bezier(0.77, 0, 0.175, 1) 0.08s,
+    border-color 0.2s ease 0.08s;
 }
 
 .form-box {
@@ -116,9 +116,10 @@ html:has(.login-stage) {
   width: 48%;
   height: 100%;
   display: flex;
-  align-items: center;
+  align-items: safe center;
   justify-content: center;
-  padding: 92px 48px 116px;
+  overflow-y: auto;
+  padding: 104px 48px 128px;
   z-index: 5;
 }
 
@@ -133,6 +134,7 @@ html:has(.login-stage) {
 
 .form-box.register {
   right: 0;
+  padding: 96px 48px 64px;
   pointer-events: none;
 }
 
@@ -141,8 +143,8 @@ html:has(.login-stage) {
   visibility: visible;
   pointer-events: auto;
   transition:
-    opacity 0.18s ease 0.86s,
-    visibility 0s linear 0.86s;
+    opacity 0.18s ease 0.42s,
+    visibility 0s linear 0.42s;
 }
 
 .auth-card.active .form-box.login {
@@ -150,8 +152,8 @@ html:has(.login-stage) {
   visibility: hidden;
   pointer-events: none;
   transition:
-    opacity 0.16s ease 0s,
-    visibility 0s linear 0.16s;
+    opacity 0.14s ease 0s,
+    visibility 0s linear 0.14s;
 }
 
 .auth-card:not(.active) .form-box.register {
@@ -159,8 +161,8 @@ html:has(.login-stage) {
   visibility: hidden;
   pointer-events: none;
   transition:
-    opacity 0.16s ease 0s,
-    visibility 0s linear 0.16s;
+    opacity 0.14s ease 0s,
+    visibility 0s linear 0.14s;
 }
 
 .auth-card.active .form-box.register {
@@ -168,78 +170,78 @@ html:has(.login-stage) {
   visibility: visible;
   pointer-events: auto;
   transition:
-    opacity 0.18s ease 0.76s,
-    visibility 0s linear 0.76s;
+    opacity 0.18s ease 0.38s,
+    visibility 0s linear 0.38s;
 }
 
-/* Keluar cepat (0s delay -> hilang dalam 0.16s sebelum tirai menyapu) */
+/* Keluar cepat (0s delay -> hilang dalam 0.14s sebelum tirai menyapu) */
 .form-box .anim,
 .info-content .anim {
   transition:
-    opacity 0.16s ease 0s,
-    transform 0.22s ease 0s;
+    opacity 0.14s ease 0s,
+    transform 0.18s ease 0s;
 }
 
-/* Masuk Dapur -> Owner: teks Form Kiri baru muncul di 0.88s tepat saat tirai hijau meninggalkan sisi kiri */
+/* Masuk Dapur -> Owner: teks Form Kiri muncul halus setelah tirai hijau bergeser */
 .auth-card:not(.active) .form-box.login .anim {
   opacity: 1;
   transform: translateX(0);
   transition:
-    opacity 0.36s ease 0.88s,
-    transform 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.88s;
+    opacity 0.26s ease 0.44s,
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.44s;
 }
 
 .auth-card:not(.active) .form-box.login .craft-input-box.anim:nth-child(2) {
-  transition-delay: 0.92s;
+  transition-delay: 0.47s;
 }
 
 .auth-card:not(.active) .form-box.login .btn-submit-craft.anim {
-  transition-delay: 0.96s;
+  transition-delay: 0.5s;
 }
 
 .auth-card:not(.active) .form-box.login .form-inner > p.anim:last-child {
-  transition-delay: 0.98s;
+  transition-delay: 0.52s;
 }
 
 .auth-card.active .form-box.login .anim {
   opacity: 0;
   transform: translateX(-28px);
   transition:
-    opacity 0.15s ease 0s,
-    transform 0.2s ease 0s;
+    opacity 0.14s ease 0s,
+    transform 0.18s ease 0s;
 }
 
-/* Masuk Owner -> Dapur: form kanan tetap opacity: 0 selama tirai hijau menutup kanan, lalu muncul di 0.78s */
+/* Masuk Owner -> Dapur: form kanan tetap opacity: 0 selama tirai hijau menutup kanan, lalu muncul di 0.4s */
 .form-box.register .anim {
   opacity: 0;
   transform: translateX(28px);
   transition:
-    opacity 0.15s ease 0s,
-    transform 0.2s ease 0s;
+    opacity 0.14s ease 0s,
+    transform 0.18s ease 0s;
 }
 
 .auth-card.active .form-box.register .anim {
   opacity: 1;
   transform: translateX(0);
   transition:
-    opacity 0.36s ease 0.78s,
-    transform 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.78s;
+    opacity 0.26s ease 0.4s,
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.4s;
 }
 
 .auth-card.active .form-box.register .craft-input-box.anim:nth-child(2) {
-  transition-delay: 0.82s;
+  transition-delay: 0.43s;
 }
 
 .auth-card.active .form-box.register .craft-input-box.anim:nth-child(3) {
-  transition-delay: 0.86s;
+  transition-delay: 0.46s;
 }
 
 .auth-card.active .form-box.register .btn-submit-craft.anim {
-  transition-delay: 0.9s;
+  transition-delay: 0.48s;
 }
 
 .auth-card.active .form-box.register .form-inner > p.anim:last-child {
-  transition-delay: 0.92s;
+  transition-delay: 0.5s;
 }
 
 .info-content {
@@ -269,38 +271,38 @@ html:has(.login-stage) {
   padding: 92px 56px 116px 64px;
 }
 
-/* Sambutan Owner masuk di 0.60s setelah tirai gading melipat turun */
+/* Sambutan Owner masuk di 0.34s setelah tirai gading melipat turun */
 .auth-card:not(.active) .info-content.login .anim {
   opacity: 1;
   transform: translateX(0);
   transition:
-    opacity 0.38s ease 0.6s,
-    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.6s;
+    opacity 0.28s ease 0.34s,
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.34s;
 }
 
 .auth-card.active .info-content.login .anim {
   opacity: 0;
   transform: translateX(28px);
   transition:
-    opacity 0.18s ease 0s,
-    transform 0.24s ease 0s;
+    opacity 0.14s ease 0s,
+    transform 0.18s ease 0s;
 }
 
-/* Sambutan Dapur masuk di 0.54s setelah sisi kiri penuh emerald */
+/* Sambutan Dapur masuk di 0.32s setelah sisi kiri penuh emerald */
 .info-content.register .anim {
   opacity: 0;
   transform: translateX(-28px);
   transition:
-    opacity 0.2s ease 0s,
-    transform 0.26s ease 0s;
+    opacity 0.14s ease 0s,
+    transform 0.18s ease 0s;
 }
 
 .auth-card.active .info-content.register .anim {
   opacity: 1;
   transform: translateX(0);
   transition:
-    opacity 0.38s ease 0.54s,
-    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.54s;
+    opacity 0.28s ease 0.32s,
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.32s;
 }
 
 .craft-eyebrow {
@@ -357,7 +359,7 @@ html:has(.login-stage) {
   background: transparent;
   border: none;
   border-bottom: 1.5px solid rgba(6, 78, 59, 0.26);
-  padding: 18px 32px 4px 0;
+  padding: 18px 38px 4px 0;
   font-size: 15px;
   font-weight: 500;
   color: #0f2922;
@@ -400,6 +402,18 @@ html:has(.login-stage) {
   transform: translateY(-50%);
   color: #526861;
   pointer-events: none;
+  z-index: 1;
+}
+
+.craft-input-box button.field-icon {
+  pointer-events: auto;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
 }
 
 .btn-submit-craft {
