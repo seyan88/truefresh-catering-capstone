@@ -53,7 +53,7 @@ html:has(.login-stage) {
   width: 100%;
   min-height: max(100dvh, 760px);
   background-color: #fdfcf9;
-  overflow: hidden;
+  overflow: clip;
   isolation: isolate;
   color: #0f2922;
 }

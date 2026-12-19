@@ -277,7 +277,7 @@ export function SpotlightCoachmarkTour() {
       }
       if (scrolledStepId !== currentStep.id) {
         scrolledStepId = currentStep.id;
-        el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
       }
       const r = el.getBoundingClientRect();
       if (r.width <= 0 || r.height <= 0) {
