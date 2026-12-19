@@ -232,6 +232,9 @@ export function SpotlightCoachmarkTour() {
 
       if (!isStepTargetVisible(currentStep)) {
         setTargetRect(null);
+        if (advancePollRef.current !== null || advanceTimerRef.current !== null) {
+          return;
+        }
         if (
           Date.now() - enteredStepAtRef.current >= 850 &&
           autoSkippedStepRef.current !== currentStep.id
