@@ -9,6 +9,7 @@ import cv2
 import numpy as np
 
 from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi.concurrency import run_in_threadpool
 from paddleocr import PaddleOCR
 
 MAX_IMAGE_SIZE = 1024
@@ -105,8 +106,8 @@ async def extract_receipt(file: UploadFile = File(...)):
         if max_dimension > MAX_IMAGE_SIZE:
             scale = MAX_IMAGE_SIZE / max_dimension
 
-            new_width = int(width * scale)
-            new_height = int(height * scale)
+            new_width = max(1, int(width * scale))
+            new_height = max(1, int(height * scale))
 
             image = cv2.resize(
                 image,
@@ -131,7 +132,8 @@ async def extract_receipt(file: UploadFile = File(...)):
 
         prediction_start = time.time()
 
-        result = ocr.predict(image)
+        # Jalankan inferensi CPU sinkron di threadpool agar /health tetap responsif 200 OK
+        result = await run_in_threadpool(ocr.predict, image)
 
         prediction_time = time.time() - prediction_start
 

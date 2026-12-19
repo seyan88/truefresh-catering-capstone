@@ -59,6 +59,7 @@ export function FinancePage() {
   // OCR Modal <dialog closedby="any">
   const [ocrOpen, setOcrOpen] = useState(false);
   const ocrDialogRef = useRef<HTMLDialogElement | null>(null);
+  const ocrAbortRef = useRef<AbortController | null>(null);
 
   const [receiptType, setReceiptType] = useState<ReceiptType>('handwriting');
   const [merchantName, setMerchantName] = useState('');
@@ -69,27 +70,45 @@ export function FinancePage() {
 
   const ocrMut = useMutation({
     mutationFn: async (file: File) => {
+      ocrAbortRef.current?.abort();
+      const controller = new AbortController();
+      ocrAbortRef.current = controller;
+
       // Reset state foto sebelumnya agar tidak menempel jika scan ke-2 gagal
       setReceiptImagePath('');
       setCompressNote('');
-      // Profil B (OCR Receipt): <= 400 KB @ sisi terpanjang max 1600px
-      const compressed = await compressImageToWebP(file, 'receipt', 'ocr-nota');
-      setCompressNote(
-        `${formatBytesCompact(compressed.originalBytes)} -> ${formatBytesCompact(compressed.compressedBytes)} (${compressed.width}×${compressed.height}px WebP)`,
-      );
-      const fd = new FormData();
-      fd.append('receiptTypeHint', receiptType);
-      fd.append('receiptImage', compressed.file);
-      if (compressed.previewUrl) {
-        URL.revokeObjectURL(compressed.previewUrl);
+      try {
+        // Profil B (OCR Receipt): <= 400 KB @ sisi terpanjang max 1600px
+        const compressed = await compressImageToWebP(file, 'receipt', 'ocr-nota');
+        if (controller.signal.aborted) {
+          if (compressed.previewUrl) URL.revokeObjectURL(compressed.previewUrl);
+          throw new DOMException('Scan OCR dibatalkan.', 'AbortError');
+        }
+        setCompressNote(
+          `${formatBytesCompact(compressed.originalBytes)} -> ${formatBytesCompact(compressed.compressedBytes)} (${compressed.width}×${compressed.height}px WebP)`,
+        );
+        const fd = new FormData();
+        fd.append('receiptTypeHint', receiptType);
+        fd.append('receiptImage', compressed.file);
+        if (compressed.previewUrl) {
+          URL.revokeObjectURL(compressed.previewUrl);
+        }
+        return await apiFetch<{
+          receiptType: ReceiptType;
+          merchantName: string;
+          receiptDate: string;
+          receiptImagePath: string;
+          items: EditableOcrRow[];
+        }>('/api/v1/finance/ocr-simulate', {
+          method: 'POST',
+          body: fd,
+          signal: controller.signal,
+        });
+      } finally {
+        if (ocrAbortRef.current === controller) {
+          ocrAbortRef.current = null;
+        }
       }
-      return apiFetch<{
-        receiptType: ReceiptType;
-        merchantName: string;
-        receiptDate: string;
-        receiptImagePath: string;
-        items: EditableOcrRow[];
-      }>('/api/v1/finance/ocr-simulate', { method: 'POST', body: fd });
     },
     onSuccess: (res) => {
       setReceiptType(res.receiptType);
@@ -100,6 +119,7 @@ export function FinancePage() {
       showToast(`Scan OCR (${res.receiptType}) berhasil mengekstrak ${res.items.length} item.`);
     },
     onError: (err: Error) => {
+      if (err.name === 'AbortError') return;
       setReceiptImagePath('');
       setCompressNote('');
       showToast(err.message || 'Scan OCR otomatis gagal. Silakan isi nota secara manual.');
@@ -107,17 +127,51 @@ export function FinancePage() {
   });
 
   const saveExpenseMut = useMutation({
-    mutationFn: () =>
-      apiFetch('/api/v1/finance/expenses', {
+    mutationFn: async () => {
+      const cleanMerchant = merchantName.trim();
+      if (cleanMerchant.length < 2) {
+        throw new Error('Nama toko / lapak wajib diisi (minimal 2 karakter).');
+      }
+      if (!receiptDate) {
+        throw new Error('Tanggal belanja wajib diisi.');
+      }
+      if (items.length === 0) {
+        throw new Error('Minimal harus ada 1 baris item belanja.');
+      }
+      const normalizedItems = items.map((row, idx) => {
+        const name = row.ingredientName.trim();
+        const unit = row.unit.trim();
+        if (!name) {
+          throw new Error(`Nama bahan pada baris #${idx + 1} belum diisi.`);
+        }
+        if (!(row.qty > 0) || !Number.isFinite(row.qty)) {
+          throw new Error(`Qty pada baris #${idx + 1} harus lebih dari 0.`);
+        }
+        if (!unit) {
+          throw new Error(`Satuan pada baris #${idx + 1} belum diisi.`);
+        }
+        if (row.unitPriceIdr < 0 || !Number.isFinite(row.unitPriceIdr)) {
+          throw new Error(`Harga satuan pada baris #${idx + 1} tidak boleh negatif.`);
+        }
+        return {
+          ...row,
+          ingredientName: name,
+          unit,
+          unitPriceIdr: Math.round(row.unitPriceIdr),
+        };
+      });
+
+      return apiFetch('/api/v1/finance/expenses', {
         method: 'POST',
         body: JSON.stringify({
           receiptDate,
-          merchantName,
+          merchantName: cleanMerchant,
           receiptType,
           receiptImagePath,
-          items,
+          items: normalizedItems,
         }),
-      }),
+      });
+    },
     onSuccess: () => {
       closeOcrModal();
       queryClient.invalidateQueries({ queryKey: ['finance'] });
@@ -128,6 +182,8 @@ export function FinancePage() {
   });
 
   const closeOcrModal = () => {
+    ocrAbortRef.current?.abort();
+    ocrAbortRef.current = null;
     setOcrOpen(false);
     ocrMut.reset();
     saveExpenseMut.reset();

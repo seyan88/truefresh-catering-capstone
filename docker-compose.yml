@@ -15,7 +15,7 @@ services:
       DATABASE_PATH: "/app/data/capstone_proto.db"
       UPLOAD_DIR: "/app/uploads"
       AI_OCR_SERVICE_URL: "${AI_OCR_SERVICE_URL-http://ai-ocr:8000}"
-      OCR_TIMEOUT_MS: "${OCR_TIMEOUT_MS:-120000}"
+      OCR_TIMEOUT_MS: "${OCR_TIMEOUT_MS:-180000}"
     security_opt:
       - no-new-privileges:true
     cap_drop:
