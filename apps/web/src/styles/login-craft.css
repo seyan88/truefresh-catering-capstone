@@ -6,7 +6,7 @@ html:has(.login-stage) {
 .login-stage {
   position: relative;
   width: 100%;
-  min-height: max(100dvh, 720px);
+  min-height: max(100dvh, 760px);
   background-color: #fdfcf9;
   color: #0f2922;
 }
@@ -51,7 +51,7 @@ html:has(.login-stage) {
 .auth-card {
   position: relative;
   width: 100%;
-  min-height: max(100dvh, 720px);
+  min-height: max(100dvh, 760px);
   background-color: #fdfcf9;
   overflow: hidden;
   isolation: isolate;
@@ -118,7 +118,7 @@ html:has(.login-stage) {
   display: flex;
   align-items: safe center;
   justify-content: center;
-  overflow-y: auto;
+  overflow: visible;
   padding: 104px 48px 128px;
   z-index: 5;
 }
@@ -135,17 +135,22 @@ html:has(.login-stage) {
 .form-box.register {
   right: 0;
   align-items: flex-start;
-  padding: 92px 48px 48px;
+  padding: 96px 48px 48px;
   pointer-events: none;
 }
 
 .form-box.register .form-title {
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 
 .form-box.register .craft-input-box {
-  height: 46px;
-  margin-bottom: 12px;
+  height: 44px;
+  margin-bottom: 10px;
+}
+
+.form-box.register .btn-submit-craft {
+  height: 44px;
+  margin-top: 6px;
 }
 
 .auth-card:not(.active) .form-box.login {
@@ -153,8 +158,8 @@ html:has(.login-stage) {
   visibility: visible;
   pointer-events: auto;
   transition:
-    opacity 0.18s ease 0.42s,
-    visibility 0s linear 0.42s;
+    opacity 0.16s ease 0.32s,
+    visibility 0s linear 0.32s;
 }
 
 .auth-card.active .form-box.login {
@@ -197,20 +202,20 @@ html:has(.login-stage) {
   opacity: 1;
   transform: translateX(0);
   transition:
-    opacity 0.26s ease 0.44s,
-    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.44s;
+    opacity 0.24s ease 0.34s,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0.34s;
 }
 
 .auth-card:not(.active) .form-box.login .craft-input-box.anim:nth-child(2) {
-  transition-delay: 0.47s;
+  transition-delay: 0.36s;
 }
 
 .auth-card:not(.active) .form-box.login .btn-submit-craft.anim {
-  transition-delay: 0.5s;
+  transition-delay: 0.38s;
 }
 
 .auth-card:not(.active) .form-box.login .form-inner > p.anim:last-child {
-  transition-delay: 0.52s;
+  transition-delay: 0.4s;
 }
 
 .auth-card.active .form-box.login .anim {
